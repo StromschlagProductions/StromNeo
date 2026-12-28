@@ -9,7 +9,10 @@ const DROPCAP_FONTS = {
   fantasy: '"Apple Chancery", "Snell Roundhand", cursive',
   scifi: 'Futura, "Avenir Next", "Helvetica Neue", sans-serif'
 };
+// Use the installed commercial face. No Charter font files are distributed.
+const DEFAULT_BODY_FONT = 'Charter ITC Std';
 const BODY_FONTS = {
+  'Charter ITC Std': '"Charter ITC Std", Georgia, "Times New Roman", serif',
   'Georgia': 'Georgia, "Times New Roman", serif',
   'Palatino': '"Palatino", "Palatino Linotype", serif',
   'Baskerville': 'Baskerville, "Baskerville Old Face", Georgia, serif',
@@ -27,14 +30,13 @@ const BODY_FONTS = {
 // would fall back to Georgia, so offer the fonts Windows actually has.
 // Keep in step with bodyFonts in main.js.
 const BODY_FONT_CHOICES = IS_MAC
-  ? ['Georgia', 'Palatino', 'Baskerville', 'Hoefler Text', 'Iowan Old Style', 'Jost', 'iA Writer Quattro']
-  : ['Georgia', 'Palatino', 'Baskerville', 'Cambria', 'Constantia', 'Jost', 'iA Writer Quattro'];
+  ? ['Charter ITC Std', 'Georgia', 'Palatino', 'Baskerville', 'Hoefler Text', 'Iowan Old Style', 'Jost', 'iA Writer Quattro']
+  : ['Charter ITC Std', 'Georgia', 'Palatino', 'Baskerville', 'Cambria', 'Constantia', 'Jost', 'iA Writer Quattro'];
 
 function applyFonts() {
   const f = library.fonts || {};
-  if (f.body && typeof f.body === 'string') {
-    document.documentElement.style.setProperty('--body-font', bodyFontStack(f.body));
-  }
+  const body = typeof f.body === 'string' && f.body ? f.body : DEFAULT_BODY_FONT;
+  document.documentElement.style.setProperty('--body-font', bodyFontStack(body));
   if (f.dropcap && DROPCAP_FONTS[f.dropcap]) {
     document.documentElement.style.setProperty('--dropcap-font', DROPCAP_FONTS[f.dropcap]);
   }
@@ -93,7 +95,7 @@ async function pickLocalFont() {
     document.body.appendChild(bd);
     const input = bd.querySelector('input');
     const list = bd.querySelector('.font-list');
-    const current = (library.fonts || {}).body || 'Georgia';
+    const current = (library.fonts || {}).body || DEFAULT_BODY_FONT;
     bd.querySelector('.font-now').textContent = t('Now: {font}', { font: current });
     const done = (val) => { bd.remove(); resolve(val); };
     const render = () => {

@@ -10,7 +10,7 @@
   --muted: #8a8a8a;
   --pane: #202020;
   --red: #c0392b;
-  --body-font: Georgia, "Times New Roman", serif;
+  --body-font: "Charter ITC Std", Georgia, "Times New Roman", serif;
   --dropcap-font: "Didot", "Bodoni 72", Georgia, serif;
   /* the page: a book page's width, which in a window wide enough to leave
      room on both sides grows a little (never past a comfortable line) */

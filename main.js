@@ -3416,7 +3416,7 @@ ipcMain.on('uizoom:state', (_e, z) => {
 });
 // View and Format menu ticks: the focus level, the page, Brighter Interface, and the writing
 // format the page is using (body font, drop cap style, paragraph alignment).
-let viewState = { focus: 'off', pageTheme: 'night', uiBright: false, bodyFont: '', dropCap: 'literary', align: null };
+let viewState = { focus: 'off', pageTheme: 'night', uiBright: false, bodyFont: 'Charter ITC Std', dropCap: 'literary', align: null };
 let keptTheme = null;
 ipcMain.on('view:state', (e, st) => {
   st = st || {};
@@ -3424,7 +3424,7 @@ ipcMain.on('view:state', (e, st) => {
     focus: st.focus || 'off',
     pageTheme: st.pageTheme || 'night',
     uiBright: !!st.uiBright,
-    bodyFont: typeof st.bodyFont === 'string' ? st.bodyFont : '',
+    bodyFont: typeof st.bodyFont === 'string' && st.bodyFont ? st.bodyFont : 'Charter ITC Std',
     dropCap: typeof st.dropCap === 'string' ? st.dropCap : 'literary',
     align: ['left', 'center', 'right', 'justify'].includes(st.align) ? st.align : null
   };
@@ -3487,10 +3487,10 @@ function buildMenu() {
   // them, so the menu names the faces bundled in fonts/ (see styles.css).
   // The Windows list stays the one the renderer already understands.
   const bodyFonts = isMac
-    ? ['Georgia', 'Palatino', 'Baskerville', 'Hoefler Text', 'Iowan Old Style', 'Jost', 'iA Writer Quattro']
+    ? ['Charter ITC Std', 'Georgia', 'Palatino', 'Baskerville', 'Hoefler Text', 'Iowan Old Style', 'Jost', 'iA Writer Quattro']
     : isWin
-      ? ['Georgia', 'Palatino', 'Baskerville', 'Cambria', 'Constantia', 'Jost', 'iA Writer Quattro']
-      : ['Gelasio', 'TeX Gyre Pagella', 'Libre Baskerville', 'Alegreya', 'Source Serif Pro', 'Jost', 'iA Writer Quattro'];
+      ? ['Charter ITC Std', 'Georgia', 'Palatino', 'Baskerville', 'Cambria', 'Constantia', 'Jost', 'iA Writer Quattro']
+      : ['Charter ITC Std', 'Gelasio', 'TeX Gyre Pagella', 'Libre Baskerville', 'Alegreya', 'Source Serif Pro', 'Jost', 'iA Writer Quattro'];
   // Keys the page answers itself, shown in the menu's shortcut column (a tab
   // in the label is no column on macOS: it printed as text, #372). Windows
   // and Linux leave an unregistered key to the page. macOS still makes it the

@@ -597,7 +597,7 @@ function reportViewState() {
     focus: focusLevel,
     pageTheme: library.pageTheme || 'night',
     uiBright: document.body.classList.contains('bright'),
-    bodyFont: (library.fonts && library.fonts.body) || '',
+    bodyFont: (library.fonts && library.fonts.body) || DEFAULT_BODY_FONT,
     dropCap: (library.fonts && library.fonts.dropcap) || 'literary',
     align: currentAlign(),
   };
