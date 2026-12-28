@@ -2053,6 +2053,37 @@ body.light:is(.warm-gray, .stromscript) #nav-pane,
 body.light:is(.warm-gray, .stromscript) #side-pane,
 body.light:is(.warm-gray, .stromscript) #bottombar { border-color: color-mix(in srgb, var(--muted) 30%, var(--pane)); }
 
+/* Anthracite surround based on the StromSkript desktop reference. */
+html:has(> body.stromscript-dark) { background: #252a2e; }
+body.stromscript-dark {
+  --bg: #252a2e;
+  --bg-soft: #343b41;
+  --pane: #262b30;
+  --paper: #fff;
+  --ink: #20262c;
+  --accent: #82c7b1;
+  --muted: #b7bdc3;
+  color: #e5e7e9;
+}
+body.stromscript-dark #nav-pane,
+body.stromscript-dark #side-pane,
+body.stromscript-dark #bottombar { border-color: #3d464e; }
+body.stromscript-dark #bottombar { background: var(--bg-soft); opacity: 1; }
+body.stromscript-dark .tab { color: #c3c9ce; }
+body.stromscript-dark .tab.active { color: var(--accent); background: var(--pane); }
+body.stromscript-dark .nav-item:hover,
+body.stromscript-dark .nav-item.current { background: var(--bg-soft); }
+body.stromscript-dark .nav-item .n-row { color: #d3d8dc; }
+body.stromscript-dark .nav-item .n-words,
+body.stromscript-dark .nav-note,
+body.stromscript-dark #nav-add,
+body.stromscript-dark #nav-pin,
+body.stromscript-dark #side-pin { color: var(--muted); }
+body.stromscript-dark #nav-pin.pinned,
+body.stromscript-dark #side-pin.pinned { color: var(--accent); }
+body.stromscript-dark #nav-add { border-color: #4a555e; }
+body.stromscript-dark .btn-gold { background: var(--accent); color: #20262c; }
+
 /* ===== Greek typography =====
    Greek glyph-safe fonts for titles, authors and drop caps.
    The original NEO display fonts are Latin-only subsets. */

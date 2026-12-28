@@ -184,7 +184,7 @@ describe('Format menu: Drop Cap Style ticks one choice (#422)', () => {
 
 describe('StromNeo page themes', () => {
   for (const platform of ['darwin', 'win32', 'linux']) {
-    for (const [theme, label] of Object.entries({ night: 'Night', paper: 'Paper', light: 'Light', 'warm-gray': 'Warm Gray', stromscript: 'StromSkript' })) {
+    for (const [theme, label] of Object.entries({ night: 'Night', paper: 'Paper', light: 'Light', 'warm-gray': 'Warm Gray', stromscript: 'StromSkript', 'stromscript-dark': 'StromSkript Dark' })) {
       test(`${label} is the only selected page theme (${platform})`, () => {
         const template = menuOn(platform, { view: view({ pageTheme: theme }) });
         const findPage = (items) => {

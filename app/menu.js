@@ -47,6 +47,7 @@ function applyFonts() {
   document.body.classList.toggle('light', ['light', 'warm-gray', 'stromscript'].includes(library.pageTheme));
   document.body.classList.toggle('warm-gray', library.pageTheme === 'warm-gray');
   document.body.classList.toggle('stromscript', library.pageTheme === 'stromscript');
+  document.body.classList.toggle('stromscript-dark', library.pageTheme === 'stromscript-dark');
   // the system's "Increase contrast" turns it on too, until the writer
   // chooses in the View menu
   applyBright();
