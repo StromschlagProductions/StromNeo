@@ -10,11 +10,12 @@
 <body>
   <!-- Draggable strip so the frameless window can be moved -->
   <div id="dragstrip"></div>
+  <header id="app-menubar" hidden><img src="assets/brand/icon.png" width="24" height="24" alt="StromNeo" /><nav id="app-menu-items" aria-label="Menu" role="menubar"></nav><div class="app-ui-size"><span data-i18n>Interface size</span><button type="button" data-ui-step="-1" data-i18n-label="Smaller">−</button><button type="button" data-ui-step="0" id="app-ui-percent">100%</button><button type="button" data-ui-step="1" data-i18n-label="Larger">+</button></div></header>
 
   <!-- ======================= BOOKSHELF ======================= -->
   <div id="bookshelf-view">
     <header id="shelf-header">
-      <h1>StromNeo</h1>
+      <h1 class="shelf-brand"><img src="assets/brand/emblem.png" width="40" height="40" alt="" />StromNeo</h1>
       <div class="shelf-header-right">
         <span id="author-chip" data-i18n-title title="Click to change your author name" role="button" tabindex="0"></span>
         <button id="import-btn" data-i18n-title title="Import .docx, .txt, or .md manuscripts"><span aria-hidden="true">&#8681;</span> <span data-i18n>Import</span></button>
@@ -75,7 +76,7 @@
     <!-- Left hover zone: chapter navigation -->
     <div id="nav-hotzone"></div>
     <nav id="nav-pane" data-i18n-label="Chapters">
-      <div class="stromneo-brand"><img src="build/emblem.png" alt="" width="72" height="72" /><strong>StromNeo</strong></div>
+      <div class="stromneo-brand"><img src="assets/brand/emblem.png" alt="" width="72" height="72" /><strong>StromNeo</strong></div>
       <div id="nav-head">
         <span data-i18n>Chapters</span>
         <button id="nav-pin" data-i18n-title title="Keep this pane open" data-i18n-label="Keep this pane open" aria-pressed="false">&#9737;</button>

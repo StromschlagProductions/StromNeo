@@ -2823,7 +2823,7 @@ function createWindow() {
     ...(process.platform === 'darwin' ? { titleBarStyle: 'hiddenInset' } : {}),
     // Linux shows the window's own icon in its title bar and task bar; an
     // AppImage has no installed one to fall back on (#440)
-    icon: path.join(__dirname, 'build', process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
+    icon: path.join(__dirname, 'assets', 'brand', process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
     title: 'StromNeo',
     backgroundColor: roomColor(libraryPageTheme()),
     webPreferences: {
@@ -3483,6 +3483,53 @@ function featureTemplate(items, features) {
   });
 }
 
+// A renderer menu shares the native menu's actions and keyboard shortcuts.
+let stromNeoMenu = null;
+let stromNeoTemplate = [];
+function stromNeoMenuData(items, prefix = []) {
+  return items.filter((item) => item.visible !== false).map((item) => {
+    const path = [...prefix, items.indexOf(item)];
+    return { path, label: (item.label || '').replace(/&/g, ''), type: item.type,
+      enabled: item.enabled !== false, checked: !!item.checked,
+      accelerator: item.accelerator || '',
+      submenu: item.submenu ? stromNeoMenuData(item.submenu.items, path) : null };
+  });
+}
+ipcMain.handle('menu:read', () => stromNeoMenu ? stromNeoMenuData(stromNeoMenu.items) : []);
+ipcMain.handle('menu:ready', (e) => {
+  const win = BrowserWindow.fromWebContents(e.sender);
+  if (process.platform !== 'darwin' && win) win.setMenuBarVisibility(false);
+});
+ipcMain.handle('menu:run', (e, steps) => {
+  if (!Array.isArray(steps) || steps.length < 1 || steps.length > 8) return;
+  let items = stromNeoMenu && stromNeoMenu.items;
+  let templates = stromNeoTemplate;
+  let item, template;
+  for (const index of steps) {
+    if (!Number.isInteger(index) || !items || index < 0 || index >= items.length) return;
+    item = items[index];
+    if (!item.enabled || item.visible === false) return;
+    template = templates && templates[index];
+    items = item.submenu && item.submenu.items;
+    templates = template && template.submenu;
+  }
+  const win = BrowserWindow.fromWebContents(e.sender);
+  if (!win || item.submenu) return;
+  if (item.type === 'checkbox') item.checked = !item.checked;
+  if (item.type === 'radio') item.checked = true;
+  if (template && typeof template.click === 'function') {
+    template.click(item, win, { triggeredByAccelerator: false });
+    return;
+  }
+  const role = String(item.role || '').toLowerCase();
+  const edits = { undo: 'undo', redo: 'redo', cut: 'cut', copy: 'copy', paste: 'paste', pasteandmatchstyle: 'pasteAndMatchStyle', selectall: 'selectAll' };
+  if (Object.hasOwn(edits, role)) { win.webContents.focus(); win.webContents[edits[role]](); }
+  else if (role === 'quit') app.quit();
+  else if (role === 'close') win.close();
+  else if (role === 'minimize') win.minimize();
+  else if (role === 'zoom') { if (win.isMaximized()) win.unmaximize(); else win.maximize(); }
+});
+
 function buildMenu() {
   const isMac = process.platform === 'darwin';
   const isWin = process.platform === 'win32';
@@ -3844,7 +3891,9 @@ function buildMenu() {
       ]
     }
   ];
-  const menu = Menu.buildFromTemplate(featureTemplate(template, featuresState));
+  stromNeoTemplate = featureTemplate(template, featuresState);
+  const menu = Menu.buildFromTemplate(stromNeoTemplate);
+  stromNeoMenu = menu;
   editMenuState.edit = null; // the old menu bar is going: forget its Edit menu first
   Menu.setApplicationMenu(menu);
   if (isMac) {
@@ -4186,7 +4235,7 @@ function checkForUpdates() {
 app.whenReady().then(() => {
   // Packaged builds get name/icon from electron-builder; this covers `npm start`.
   try {
-    const devIcon = path.join(__dirname, 'build', 'icon.png');
+    const devIcon = path.join(__dirname, 'assets', 'brand', 'icon.png');
     if (process.platform === 'darwin' && fs.existsSync(devIcon)) {
       if (app.dock) app.dock.setIcon(devIcon);
       app.setAboutPanelOptions({

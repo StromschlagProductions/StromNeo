@@ -2,6 +2,9 @@ const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 contextBridge.exposeInMainWorld('neo', {
   platform: process.platform,
+  readMenu: () => ipcRenderer.invoke('menu:read'),
+  menuReady: () => ipcRenderer.invoke('menu:ready'),
+  runMenu: (path) => ipcRenderer.invoke('menu:run', path),
   // macOS: the system dictionary panel for the selected word (#179)
   lookUpText: () => ipcRenderer.invoke('app:lookUp'),
 

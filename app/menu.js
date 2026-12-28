@@ -56,6 +56,8 @@ function applyFonts() {
   document.documentElement.style.setProperty('--ui-zoom', uiZoom);
   document.documentElement.classList.toggle('ui-zoomed', uiZoom > 1);
   if (window.neo.uiZoomState) window.neo.uiZoomState(uiZoom);
+  const percent = document.getElementById('app-ui-percent');
+  if (percent) percent.textContent = Math.round(uiZoom * 100) + '%';
   const size = Math.min(EDITOR_SIZE_MAX, Math.max(EDITOR_SIZE_MIN, library.editorFontSize || 17));
   document.documentElement.style.setProperty('--editor-size', size + 'px');
   applyPageZoom();
@@ -508,3 +510,138 @@ function showHelp() {
   document.body.appendChild(bd);
   content.focus();
 }
+
+// Desktop menus use the same commands as Electron, with scalable text.
+function setupStromNeoMenu() {
+  if (!window.neo.readMenu || IS_MAC || window.Capacitor) return;
+  const bar = document.getElementById('app-menubar');
+  const roots = document.getElementById('app-menu-items');
+  if (!bar || !roots) return;
+  let model = [];
+  let panels = [];
+  let savedRange = null;
+  let savedFocus = null;
+  const label = (button, value) => { button.textContent = value; };
+  const closeFrom = (depth) => {
+    panels.splice(depth).forEach((panel) => panel.remove());
+    if (!depth) roots.querySelectorAll('button').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+  };
+  const remember = () => {
+    savedFocus = document.activeElement;
+    const sel = window.getSelection();
+    savedRange = sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
+  };
+  const restore = () => {
+    if (savedFocus && savedFocus.isConnected) savedFocus.focus({ preventScroll: true });
+    if (savedRange && savedRange.startContainer.isConnected) {
+      const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(savedRange);
+    }
+  };
+  const panelFor = (entries, anchor, depth = 0, focus = false) => {
+    closeFrom(depth);
+    const panel = document.createElement('div');
+    panel.className = 'app-menu-panel';
+    panel.setAttribute('role', 'menu');
+    panel.setAttribute('popover', 'manual');
+    for (const entry of entries) {
+      if (entry.type === 'separator') { const hr = document.createElement('hr'); panel.appendChild(hr); continue; }
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.setAttribute('role', ['checkbox', 'radio'].includes(entry.type) ? 'menuitemcheckbox' : 'menuitem');
+      if (['checkbox', 'radio'].includes(entry.type)) button.setAttribute('aria-checked', String(entry.checked));
+      button.disabled = !entry.enabled;
+      const name = document.createElement('span');
+      label(name, (entry.checked ? '✓ ' : '') + entry.label);
+      button.appendChild(name);
+      const hint = document.createElement('small');
+      label(hint, entry.submenu ? '›' : entry.accelerator.replace(/CmdOrCtrl/g, 'Ctrl').replace(/CommandOrControl/g, 'Ctrl'));
+      button.appendChild(hint);
+      if (entry.submenu) { button.setAttribute('aria-haspopup', 'menu'); button.setAttribute('aria-expanded', 'false'); }
+      button.onmousedown = (e) => e.preventDefault();
+      button.onclick = async () => {
+        if (entry.submenu) { button.setAttribute('aria-expanded', 'true'); panelFor(entry.submenu, button, depth + 1, true); }
+        else { closeFrom(0); restore(); await window.neo.runMenu(entry.path); }
+      };
+      button.onmouseenter = () => {
+        closeFrom(depth + 1);
+        if (entry.submenu) { button.setAttribute('aria-expanded', 'true'); panelFor(entry.submenu, button, depth + 1); }
+      };
+      panel.appendChild(button);
+    }
+    document.body.appendChild(panel);
+    panels.push(panel);
+    panel.showPopover();
+    const z = snapZoom(library && library.uiZoom);
+    const rect = anchor.getBoundingClientRect();
+    panel.style.left = (depth ? rect.right : rect.left) / z + 'px';
+    panel.style.top = (depth ? rect.top : rect.bottom) / z + 'px';
+    const box = panel.getBoundingClientRect();
+    if (box.right > innerWidth) panel.style.left = Math.max(0, (depth ? rect.left - box.width : innerWidth - box.width - 4)) / z + 'px';
+    if (box.bottom > innerHeight) panel.style.top = Math.max(0, innerHeight - box.height - 4) / z + 'px';
+    if (focus) panel.querySelector('button:not(:disabled)')?.focus();
+    panel.onkeydown = (e) => {
+      const buttons = [...panel.querySelectorAll('button:not(:disabled)')];
+      const index = buttons.indexOf(document.activeElement);
+      if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
+        e.preventDefault();
+        const next = e.key === 'Home' ? 0 : e.key === 'End' ? buttons.length - 1 : (index + (e.key === 'ArrowUp' ? -1 : 1) + buttons.length) % buttons.length;
+        buttons[next]?.focus();
+      } else if (e.key === 'ArrowRight' && document.activeElement?.getAttribute('aria-haspopup')) {
+        e.preventDefault(); document.activeElement.click();
+      } else if (e.key === 'ArrowLeft' && depth) { e.preventDefault(); closeFrom(depth); anchor.focus(); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeFrom(0); restore(); }
+    };
+  };
+  const refresh = async () => {
+    model = await window.neo.readMenu();
+    roots.replaceChildren();
+    for (const entry of model) {
+      const button = document.createElement('button'); button.type = 'button';
+      label(button, entry.label); button.setAttribute('role', 'menuitem');
+      button.setAttribute('aria-haspopup', 'menu'); button.setAttribute('aria-expanded', 'false');
+      button.onmousedown = (e) => { e.preventDefault(); if (!panels.length) remember(); };
+      button.onclick = async () => {
+        const wasOpen = button.getAttribute('aria-expanded') === 'true';
+        closeFrom(0);
+        if (wasOpen) { restore(); return; }
+        const current = await window.neo.readMenu();
+        const own = current.find((item) => item.path[0] === entry.path[0]);
+        if (own && own.submenu) { button.setAttribute('aria-expanded', 'true'); panelFor(own.submenu, button, 0, true); }
+      };
+      button.onmouseenter = () => { if (panels.length && button.getAttribute('aria-expanded') !== 'true') button.click(); };
+      roots.appendChild(button);
+    }
+  };
+  bar.querySelectorAll('[data-ui-step]').forEach((button) => {
+    button.onclick = async () => {
+      if (!library) return;
+      closeFrom(0);
+      library.uiZoom = nextZoomStep(library.uiZoom, Number(button.dataset.uiStep));
+      applyFonts();
+      document.getElementById('app-ui-percent').textContent = Math.round(snapZoom(library.uiZoom) * 100) + '%';
+      await writeLibrary(library);
+    };
+  });
+  document.addEventListener('pointerdown', (e) => {
+    if (!bar.contains(e.target) && !panels.some((panel) => panel.contains(e.target))) closeFrom(0);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'F10' && !e.shiftKey) { e.preventDefault(); remember(); roots.querySelector('button')?.focus(); }
+    if (e.key === 'Escape' && panels.length) { closeFrom(0); restore(); }
+  });
+  roots.onkeydown = (e) => {
+    const buttons = [...roots.querySelectorAll('button')];
+    const index = buttons.indexOf(document.activeElement);
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); buttons[(index + (e.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length]?.focus(); }
+    if (e.key === 'ArrowDown') { e.preventDefault(); document.activeElement?.click(); }
+  };
+  window.addEventListener('resize', () => closeFrom(0));
+  refresh().then(async () => {
+    if (!model.length) return;
+    bar.hidden = false;
+    document.body.classList.add('has-app-menu');
+    await window.neo.menuReady();
+    if (library) applyFonts();
+  }).catch((err) => window.neo.logError('menu: ' + err.message));
+}
+window.addEventListener('DOMContentLoaded', setupStromNeoMenu, { once: true });

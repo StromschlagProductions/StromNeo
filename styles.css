@@ -2584,3 +2584,28 @@ html:lang(ja) body { line-break: strict; overflow-wrap: break-word; font-synthes
 .stromneo-brand { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: -20px 16px 26px; padding: 18px 12px; border-radius: 6px; background: #262b30; color: #fff; }
 .stromneo-brand img { display: block; width: 72px; height: 72px; object-fit: contain; }
 .stromneo-brand strong { font-family: "Helvetica Neue", Arial, sans-serif; font-size: 23px; font-weight: 800; letter-spacing: -0.5px; }
+
+/* The app menu scales with the interface while the manuscript keeps its zoom. */
+body.has-app-menu { --app-menu-height: calc(38px * var(--ui-zoom)); }
+#app-menubar { position: fixed; inset: 0 0 auto; height: 38px; width: calc(100vw / var(--ui-zoom)); zoom: var(--ui-zoom); display: flex; align-items: center; gap: 8px; padding: 0 10px; background: var(--pane); color: var(--muted); border-bottom: 1px solid color-mix(in srgb, var(--muted) 30%, var(--pane)); z-index: 100; }
+#app-menubar[hidden] { display: none; }
+#app-menubar > img { background: #262b30; border-radius: 4px; padding: 3px; width: 28px; height: 28px; object-fit: contain; flex-shrink: 0; }
+#app-menu-items { display: flex; align-items: center; overflow-x: auto; min-width: 0; flex: 1; }
+#app-menu-items > button, .app-ui-size button { border: 0; background: transparent; color: inherit; padding: 6px 9px; font-size: 15px; white-space: nowrap; border-radius: 3px; }
+#app-menu-items > button:is(:hover, :focus-visible, [aria-expanded="true"]), .app-ui-size button:is(:hover, :focus-visible) { background: var(--bg-soft); color: var(--accent); outline: 1px solid var(--accent); outline-offset: -1px; }
+.app-ui-size { display: flex; align-items: center; gap: 2px; flex-shrink: 0; font-size: 13px; }
+.app-ui-size span { margin-right: 5px; }
+.app-ui-size #app-ui-percent { min-width: 56px; padding-inline: 3px; }
+body.has-app-menu #editor-view { top: var(--app-menu-height); }
+body.has-app-menu #bookshelf-view { top: 38px; }
+body.has-app-menu #nav-pane, body.has-app-menu #side-pane { top: calc(var(--app-menu-height) / var(--ui-zoom)); }
+body.has-app-menu #dragstrip { display: none; }
+.app-menu-panel { inset: auto; margin: 0; padding: 5px; position: fixed; zoom: var(--ui-zoom); min-width: 230px; max-width: calc(100vw / var(--ui-zoom) - 8px); max-height: calc(100vh / var(--ui-zoom) - 8px); overflow: auto; background: var(--pane); color: var(--muted); border: 1px solid var(--muted); border-radius: 5px; box-shadow: 0 6px 22px #0004; }
+.app-menu-panel button { display: flex; align-items: center; justify-content: space-between; gap: 22px; width: 100%; padding: 7px 10px; border: 0; border-radius: 3px; background: transparent; color: inherit; font-size: 15px; text-align: left; }
+.app-menu-panel button:is(:hover, :focus-visible):not(:disabled) { background: var(--bg-soft); color: var(--accent); outline: 1px solid var(--accent); outline-offset: -1px; }
+.app-menu-panel button:disabled { opacity: .45; }
+.app-menu-panel small { font-size: 11px; opacity: .8; white-space: nowrap; }
+.app-menu-panel hr { border: 0; border-top: 1px solid color-mix(in srgb, var(--muted) 25%, var(--pane)); margin: 4px 3px; }
+.shelf-brand { display: flex; align-items: center; gap: 12px; }
+.shelf-brand img { background: #262b30; border-radius: 5px; padding: 4px; object-fit: contain; }
+@media (max-width: 850px) { .app-ui-size span { display: none; } }

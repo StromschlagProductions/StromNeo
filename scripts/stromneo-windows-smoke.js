@@ -1,0 +1,68 @@
+'use strict';
+// Run on the Windows build worker against the actual unpacked application.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { spawn, execFileSync } = require('node:child_process');
+const asar = require('@electron/asar');
+const executable = path.resolve('dist/win-unpacked/StromNeo.exe');
+const resources = asar.listPackage(path.resolve('dist/win-unpacked/resources/app.asar'));
+for (const name of ['emblem.png', 'icon.png', 'icon.ico']) assert.ok(resources.some((entry) => entry.replace(/\\/g, '/').endsWith('/assets/brand/' + name)), 'Packaged brand asset missing: ' + name);
+const child = spawn(executable, ['--remote-debugging-port=9347'], { stdio: 'ignore' });
+const deadline = setTimeout(() => { console.error('Desktop smoke test timed out'); process.exit(1); }, 120000);
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+let socket;
+let sequence = 0;
+const pending = new Map();
+async function run() {
+  let target;
+  for (let attempt = 0; attempt < 60; attempt++) {
+    try { const pages = await (await fetch('http://127.0.0.1:9347/json')).json(); target = pages.find((item) => item.type === 'page' && item.url.endsWith('index.html')); } catch { /* still starting */ }
+    if (target) break;
+    await pause(500);
+  }
+  assert.ok(target, 'StromNeo did not open its editor window');
+  socket = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
+  socket.onmessage = ({ data }) => {
+    const result = JSON.parse(data); const entry = pending.get(result.id);
+    if (!entry) return;
+    pending.delete(result.id);
+    if (result.error) entry.reject(new Error(JSON.stringify(result.error))); else entry.resolve(result.result);
+  };
+  const cdp = (method, params = {}) => new Promise((resolve, reject) => { const id = ++sequence; pending.set(id, { resolve, reject }); socket.send(JSON.stringify({ id, method, params })); });
+  const evaluate = async (expression) => {
+    const result = await cdp('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
+    if (result.exceptionDetails) throw new Error(JSON.stringify(result.exceptionDetails));
+    return result.result.value;
+  };
+  let ready = false;
+  for (let attempt = 0; attempt < 60; attempt++) {
+    ready = await evaluate('!!(typeof library !== "undefined" && library && document.body.classList.contains("has-app-menu"))');
+    if (ready) break;
+    await pause(500);
+  }
+  assert.ok(ready, 'The library or scalable menu did not initialize');
+  assert.equal(await evaluate('document.querySelector(".stromneo-brand img").naturalWidth > 0 && document.querySelector(".shelf-brand img").naturalWidth > 0'), true, 'Logos failed to load from the packaged app');
+  const before = await evaluate('snapZoom(library.uiZoom)');
+  await evaluate('document.querySelectorAll("[data-ui-step]")[2].click()');
+  await pause(300);
+  assert.ok(await evaluate('snapZoom(library.uiZoom)') > before, 'The interface size button did not enlarge the UI');
+  assert.equal(await evaluate('(async () => (await window.neo.readLibrary()).uiZoom === library.uiZoom)()'), true, 'Interface size did not persist');
+  await evaluate('document.querySelector("#app-menu-items > button").click()');
+  await pause(200);
+  assert.ok(await evaluate('document.querySelectorAll(".app-menu-panel button").length') > 0, 'File menu failed to open');
+  // Run the real Options action through the same bridge as the menu click.
+  await evaluate('(async () => { const all = await window.neo.readMenu(); let found; const visit = (items) => items.forEach(item => { if (/^Options/.test(item.label)) found = item; if (item.submenu) visit(item.submenu); }); visit(all); if (!found) throw new Error("Options missing"); await window.neo.runMenu(found.path); })()');
+  await pause(300);
+  assert.ok(await evaluate('!!document.querySelector(".options-modal")'), 'Menu action did not open Options');
+  const picture = await cdp('Page.captureScreenshot', { format: 'png' });
+  fs.writeFileSync('dist/StromNeo-Windows-UI.png', Buffer.from(picture.data, 'base64'));
+  assert.equal(child.exitCode, null, 'StromNeo exited unexpectedly');
+  console.log('Packaged assets, renderer startup, menu, Options, UI scaling and persistence verified.');
+}
+run().catch((err) => { console.error(err); process.exitCode = 1; }).finally(() => {
+  clearTimeout(deadline);
+  if (socket) socket.close();
+  try { execFileSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' }); } catch { /* already stopped */ }
+});

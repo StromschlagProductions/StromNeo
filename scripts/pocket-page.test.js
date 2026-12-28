@@ -24,7 +24,9 @@ const made = new Set([
 for (const page of ['index.html', 'pocket/www/index.html']) {
   test(`every element app.js finds by id is on ${page}`, () => {
     const have = ids(fs.readFileSync(path.join(root, page), 'utf8'));
-    assert.deepEqual([...wanted].filter((id) => !have.has(id) && !made.has(id)), []);
+    // Desktop-only menu lookups are guarded by readMenu and by null checks.
+    const desktopMenu = new Set(['app-ui-percent', 'app-menubar', 'app-menu-items']);
+    assert.deepEqual([...wanted].filter((id) => !have.has(id) && !made.has(id) && !(page.startsWith('pocket/') && desktopMenu.has(id))), []);
   });
 }
 

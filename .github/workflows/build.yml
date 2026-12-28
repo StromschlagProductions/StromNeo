@@ -40,14 +40,8 @@ jobs:
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
         run: npx electron-builder --win --publish never
-      - name: Start the packaged app and verify its library
-        shell: pwsh
-        run: |
-          $app = Start-Process "dist\win-unpacked\StromNeo.exe" -PassThru
-          Start-Sleep -Seconds 20
-          if ($app.HasExited) { throw "StromNeo exited during startup" }
-          if (-not (Test-Path "$env:USERPROFILE\Documents\StromNeo Library\library.json")) { throw "StromNeo did not create its library" }
-          Stop-Process -Id $app.Id -Force
+      - name: Verify packaged logo, menu, scaling and startup
+        run: node scripts/stromneo-windows-smoke.js
       - uses: actions/upload-artifact@v4
         with:
           name: StromNeo-Windows
@@ -56,6 +50,7 @@ jobs:
             dist/*.exe
             dist/latest.yml
             dist/*.blockmap
+            dist/StromNeo-Windows-UI.png
       - name: Publish download files
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
@@ -63,8 +58,8 @@ jobs:
           name: StromNeo ${{ github.ref_name }}
           draft: false
           body: |
-            Erste Windows-Ausgabe von StromNeo auf Grundlage von NEO 2.0.3.
-            Eigener Name und Symbol, Charter ITC Std als bevorzugte lokal installierte Schrift, Warmgrau mit weißem Papier und StromSkript Dunkel.
+            StromNeo für Windows auf Grundlage von NEO 2.0.3.
+            Skalierbare Menüleiste mit sichtbarer Größenwahl, korrigierte Logo-Verpackung, Charter ITC Std als bevorzugte lokal installierte Schrift, Warmgrau mit weißem Papier und StromSkript Dunkel.
             Manuskripte liegen standardmäßig in Dokumente/StromNeo Library. Die kommerzielle Charter-Schrift ist nicht enthalten.
             Setup.exe installiert die App. Die portable.exe läuft ohne Installation. Die Dateien sind nicht digital signiert.
           files: |

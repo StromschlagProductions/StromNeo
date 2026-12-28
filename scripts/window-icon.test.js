@@ -62,17 +62,17 @@ function windowOn(platform) {
 describe('the window\'s icon', () => {
   test('on Linux the window is given NEO\'s icon, and the file is there', () => {
     const options = windowOn('linux');
-    assert.equal(options.icon, path.join(root, 'build', 'icon.png'));
+    assert.equal(options.icon, path.join(root, 'assets', 'brand', 'icon.png'));
     assert.ok(fs.statSync(options.icon).size > 0);
   });
 
   test('the icon is in the packaged app', () => {
     const { build } = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
     assert.ok(build.files.includes('**/*'));
-    assert.ok(!build.files.some((f) => f.startsWith('!') && 'build/icon.png'.startsWith(f.slice(1).replace(/\/?\*+$/, ''))));
+    assert.ok(!build.files.some((f) => f.startsWith('!') && 'assets/brand/icon.png'.startsWith(f.slice(1).replace(/\/?\*+$/, ''))));
   });
 
   test('Mac and Windows use the StromNeo window icon', () => {
-    for (const platform of ['darwin', 'win32']) assert.equal(windowOn(platform).icon, path.join(root, 'build', platform === 'win32' ? 'icon.ico' : 'icon.png'), platform);
+    for (const platform of ['darwin', 'win32']) assert.equal(windowOn(platform).icon, path.join(root, 'assets', 'brand', platform === 'win32' ? 'icon.ico' : 'icon.png'), platform);
   });
 });
