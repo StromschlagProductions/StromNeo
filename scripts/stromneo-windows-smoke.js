@@ -43,6 +43,15 @@ async function run() {
     await pause(500);
   }
   assert.ok(ready, 'The library or scalable menu did not initialize');
+  await evaluate('(() => { const first = document.getElementById("firstrun"); if (!first.hidden) { document.getElementById("fr-name").value = "StromNeo Test"; document.querySelector(".fr-choice").click(); document.getElementById("fr-done").click(); } })()');
+  let welcomeDone = false;
+  for (let attempt = 0; attempt < 40; attempt++) {
+    welcomeDone = await evaluate('document.getElementById("firstrun").hidden');
+    if (welcomeDone) break;
+    await pause(250);
+  }
+  assert.ok(welcomeDone, 'First-run setup did not complete');
+
   assert.equal(await evaluate('document.querySelector(".stromneo-brand img").naturalWidth > 0 && document.querySelector(".shelf-brand img").naturalWidth > 0'), true, 'Logos failed to load from the packaged app');
   const before = await evaluate('snapZoom(library.uiZoom)');
   await evaluate('document.querySelectorAll("[data-ui-step]")[2].click()');
@@ -54,8 +63,13 @@ async function run() {
   assert.ok(await evaluate('document.querySelectorAll(".app-menu-panel button").length') > 0, 'File menu failed to open');
   // Run the real Options action through the same bridge as the menu click.
   await evaluate('(async () => { const all = await window.neo.readMenu(); let found; const visit = (items) => items.forEach(item => { if (/^Options/.test(item.label)) found = item; if (item.submenu) visit(item.submenu); }); visit(all); if (!found) throw new Error("Options missing"); await window.neo.runMenu(found.path); })()');
-  await pause(300);
-  assert.ok(await evaluate('!!document.querySelector(".options-modal")'), 'Menu action did not open Options');
+  let optionsReady = false;
+  for (let attempt = 0; attempt < 40; attempt++) {
+    optionsReady = await evaluate('!!document.querySelector(".options-modal")');
+    if (optionsReady) break;
+    await pause(250);
+  }
+  assert.ok(optionsReady, 'Menu action did not open Options');
   const picture = await cdp('Page.captureScreenshot', { format: 'png' });
   fs.writeFileSync('dist/StromNeo-Windows-UI.png', Buffer.from(picture.data, 'base64'));
   assert.equal(child.exitCode, null, 'StromNeo exited unexpectedly');
