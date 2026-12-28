@@ -2022,6 +2022,37 @@ body.light.bright .show-scrollbar::-webkit-scrollbar-thumb { background-color: r
 body.light.bright .show-scrollbar::-webkit-scrollbar-thumb:hover { background-color: rgba(0,0,0,0.45); }
 
 
+/* StromNeo surrounds use Light's readable controls and keep the paper bright. */
+html:has(> body.warm-gray) { background: #b4afa7; }
+body.light.warm-gray {
+  --bg: #b4afa7;
+  --bg-soft: #dad6cf;
+  --pane: #d3cfc7;
+  --paper: #fbfaf7;
+  --ink: #292724;
+  --accent: #634a24;
+  --muted: #48443f;
+}
+html:has(> body.stromscript) { background: #e8eaec; }
+body.light.stromscript {
+  --bg: #e8eaec;
+  --bg-soft: #f5f7f6;
+  --pane: #f5f7f6;
+  --paper: #fff;
+  --ink: #20262c;
+  --accent: #245c83;
+  --muted: #46545a;
+  color: #20262c;
+}
+body.light:is(.warm-gray, .stromscript) .tab.active { background: var(--bg-soft); }
+body.light:is(.warm-gray, .stromscript) .nav-item:hover { background: var(--bg-soft); }
+body.light:is(.warm-gray, .stromscript) .nav-item .n-words,
+body.light:is(.warm-gray, .stromscript) .nav-note,
+body.light:is(.warm-gray, .stromscript) #nav-add { color: var(--muted); }
+body.light:is(.warm-gray, .stromscript) #nav-pane,
+body.light:is(.warm-gray, .stromscript) #side-pane,
+body.light:is(.warm-gray, .stromscript) #bottombar { border-color: color-mix(in srgb, var(--muted) 30%, var(--pane)); }
+
 /* ===== Greek typography =====
    Greek glyph-safe fonts for titles, authors and drop caps.
    The original NEO display fonts are Latin-only subsets. */

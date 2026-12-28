@@ -31,7 +31,7 @@ function menuOn(platform, { script = false, more = true, view = null } = {}) {
   const electron = {
     app: { commandLine: { appendSwitch() {} }, getPath: () => library, getLocale: () => 'en', requestSingleInstanceLock: () => true, whenReady: () => ({ then() {} }), on() {} },
     ipcMain: { on: (name, fn) => listeners.set(name, fn), handle() {} },
-    BrowserWindow: { getFocusedWindow: () => ({ webContents: { send: (_ch, msg) => sent.push(msg.type) } }), getAllWindows: () => [] },
+    BrowserWindow: { fromWebContents: () => null, getFocusedWindow: () => ({ webContents: { send: (_ch, msg) => sent.push(msg.type) } }), getAllWindows: () => [] },
     // a built menu with no items: macOS's Edit menu watch has nothing to hold
     Menu: { buildFromTemplate: (items) => ({ items: [], template: items }), setApplicationMenu: (menu) => { builds++; template = menu.template; } },
     dialog: {},
@@ -180,4 +180,22 @@ describe('Format menu: Drop Cap Style ticks one choice (#422)', () => {
     };
     for (const options of [{}, { script: true }]) groups(menuOn('darwin', { ...options, view: view({ dropCap: 'none' }) }));
   });
+});
+
+describe('StromNeo page themes', () => {
+  for (const platform of ['darwin', 'win32', 'linux']) {
+    for (const [theme, label] of Object.entries({ night: 'Night', paper: 'Paper', light: 'Light', 'warm-gray': 'Warm Gray', stromscript: 'StromSkript' })) {
+      test(`${label} is the only selected page theme (${platform})`, () => {
+        const template = menuOn(platform, { view: view({ pageTheme: theme }) });
+        const findPage = (items) => {
+          for (const entry of items) {
+            if (entry.label === 'Page') return entry.submenu;
+            const found = entry.submenu && findPage(entry.submenu);
+            if (found) return found;
+          }
+        };
+        assert.deepEqual(shownTicks(findPage(template)), [label]);
+      });
+    }
+  }
 });

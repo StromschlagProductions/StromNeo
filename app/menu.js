@@ -44,7 +44,9 @@ function applyFonts() {
   refreshDropCaps(true);
   document.body.classList.toggle('night', library.pageTheme === 'night');
   // Light: the paper page in a light room, the whole app with it
-  document.body.classList.toggle('light', library.pageTheme === 'light');
+  document.body.classList.toggle('light', ['light', 'warm-gray', 'stromscript'].includes(library.pageTheme));
+  document.body.classList.toggle('warm-gray', library.pageTheme === 'warm-gray');
+  document.body.classList.toggle('stromscript', library.pageTheme === 'stromscript');
   // the system's "Increase contrast" turns it on too, until the writer
   // chooses in the View menu
   applyBright();
