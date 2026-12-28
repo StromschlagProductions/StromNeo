@@ -20,7 +20,7 @@ for (const name of fs.readdirSync(os.tmpdir())) {
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), `neo-options-test-${process.pid}-`));
 app.setPath('userData', path.join(tmp, 'app'));
 app.setPath('documents', tmp);
-const lib = path.join(tmp, 'NEO Library');
+const lib = path.join(tmp, 'StromNeo Library');
 fs.mkdirSync(lib);
 // a writer from before the switch who uses nothing behind it
 fs.writeFileSync(path.join(lib, 'library.json'), JSON.stringify({

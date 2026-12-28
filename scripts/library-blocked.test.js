@@ -24,7 +24,7 @@ function computer({ books = 2, answers = [], settings = null } = {}) {
   const home = path.join(base, 'home');
   const docs = path.join(home, 'Documents');
   const userData = path.join(base, 'userData');
-  const lib = path.join(docs, 'NEO Library');
+  const lib = path.join(docs, 'StromNeo Library');
   fs.mkdirSync(lib, { recursive: true });
   fs.mkdirSync(userData);
   fs.writeFileSync(path.join(lib, 'library.json'), JSON.stringify({ firstRunDone: true, shelves: [] }));
@@ -95,7 +95,7 @@ describe('a library NEO may not look into (#594)', { concurrency: 1, skip: !canB
       assert.equal(pc.run('libraryQuit'), true);
       assert.equal(pc.dir(), pc.lib);
       assert.equal(pc.settings().libraryDir, undefined);
-      assert.equal(fs.existsSync(path.join(pc.home, 'NEO Library')), false);
+      assert.equal(fs.existsSync(path.join(pc.home, 'StromNeo Library')), false);
       assert.equal(pc.run('libraryFolderState(startDir)'), 'library');
     } finally {
       pc.done();
@@ -114,7 +114,7 @@ describe('a library NEO may not look into (#594)', { concurrency: 1, skip: !canB
       assert.equal(pc.shown.length, 2);
       assert.equal(pc.run('libraryQuit'), false);
       assert.equal(pc.dir(), pc.lib);
-      assert.equal(fs.existsSync(path.join(pc.home, 'NEO Library')), false);
+      assert.equal(fs.existsSync(path.join(pc.home, 'StromNeo Library')), false);
     } finally {
       pc.done();
     }
@@ -124,7 +124,7 @@ describe('a library NEO may not look into (#594)', { concurrency: 1, skip: !canB
     const pc = computer({ answers: [3] });
     try {
       pc.block();
-      const dir = pc.run(`awaitChosenLibrary(${JSON.stringify(path.join(pc.docs, 'NEO Library'))})`);
+      const dir = pc.run(`awaitChosenLibrary(${JSON.stringify(path.join(pc.docs, 'StromNeo Library'))})`);
       pc.unblock();
       assert.equal(dir, pc.lib);
       assert.match(pc.shown[0].message, /can't open your library/);
@@ -146,12 +146,12 @@ describe('a library NEO may not look into (#594)', { concurrency: 1, skip: !canB
 });
 
 describe('a writer an older NEO moved beside Documents (#594)', { concurrency: 1 }, () => {
-  const moved = (home) => ({ libraryDir: path.join(home, 'NEO Library') });
+  const moved = (home) => ({ libraryDir: path.join(home, 'StromNeo Library') });
 
   test('is offered their books back, and Open My Books goes back to Documents', () => {
     const pc = computer({ books: 3, answers: [0], settings: moved });
     try {
-      const fresh = path.join(pc.home, 'NEO Library');
+      const fresh = path.join(pc.home, 'StromNeo Library');
       fs.mkdirSync(fresh);
       fs.writeFileSync(path.join(fresh, 'library.json'), '{}');
       pc.run(`LIBRARY_DIR = ${JSON.stringify(fresh)}; LIBRARY_FILE = require('path').join(LIBRARY_DIR, 'library.json')`);
@@ -168,7 +168,7 @@ describe('a writer an older NEO moved beside Documents (#594)', { concurrency: 1
   test('Stay Here is remembered for that folder', () => {
     const pc = computer({ books: 3, answers: [1], settings: moved });
     try {
-      const fresh = path.join(pc.home, 'NEO Library');
+      const fresh = path.join(pc.home, 'StromNeo Library');
       fs.mkdirSync(fresh);
       pc.run(`LIBRARY_DIR = ${JSON.stringify(fresh)}`);
       pc.run('offerDocumentsLibrary()');
@@ -182,9 +182,9 @@ describe('a writer an older NEO moved beside Documents (#594)', { concurrency: 1
   });
 
   test('a library elsewhere that has books of its own is left alone', () => {
-    const pc = computer({ books: 3, settings: (home) => ({ libraryDir: path.join(home, 'Dropbox', 'NEO Library') }) });
+    const pc = computer({ books: 3, settings: (home) => ({ libraryDir: path.join(home, 'Dropbox', 'StromNeo Library') }) });
     try {
-      const mine = path.join(pc.home, 'Dropbox', 'NEO Library');
+      const mine = path.join(pc.home, 'Dropbox', 'StromNeo Library');
       fs.mkdirSync(path.join(mine, 'book-a'), { recursive: true });
       pc.run(`LIBRARY_DIR = ${JSON.stringify(mine)}`);
       pc.run('offerDocumentsLibrary()');

@@ -2057,9 +2057,9 @@ async function showAbout() {
   bd.className = 'modal-backdrop';
   bd.innerHTML = `
     <div class="modal" style="width:340px;text-align:center">
-      <h2 style="font-size:22px;letter-spacing:6px">NEO</h2>
+      <h2 style="font-size:22px;letter-spacing:2px">StromNeo</h2>
       <p class="about-version">${t('Version {version}', { version: v })}</p>
-      <p class="about-line">${t('A word processor for authors.')}</p>
+      <p class="about-line">${t('A word processor for authors.')}</p><p style="font-size:12px;opacity:.7">Based on NEO by Hugh Howey · MIT License</p>
       <div style="margin-top:16px">
         <button class="m-ok btn-gold">${t('Back to writing')}</button>
       </div>

@@ -1,9 +1,9 @@
 {
-  "name": "neo",
-  "productName": "NEO",
-  "version": "2.0.3",
+  "name": "stromneo",
+  "productName": "StromNeo",
+  "version": "2.0.4",
   "description": "A word processor for authors. Distraction-free by default.",
-  "homepage": "https://github.com/hughhowey/neo",
+  "homepage": "https://github.com/StromschlagProductions/StromNeo",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -43,12 +43,12 @@
     "package:all": "electron-builder --mac --win --linux"
   },
   "build": {
-    "appId": "com.hughhowey.neo",
-    "productName": "NEO",
+    "appId": "com.stromschlagproductions.stromneo",
+    "productName": "StromNeo",
     "publish": {
       "provider": "github",
-      "owner": "hughhowey",
-      "repo": "neo"
+      "owner": "StromschlagProductions",
+      "repo": "StromNeo"
     },
     "mac": {
       "category": "public.app-category.productivity",
@@ -72,7 +72,7 @@
       "gatekeeperAssess": false,
       "entitlements": "build/entitlements.mac.plist",
       "entitlementsInherit": "build/entitlements.mac.plist",
-      "notarize": true
+      "notarize": false
     },
     "win": {
       "target": [
@@ -88,7 +88,8 @@
             "x64"
           ]
         }
-      ]
+      ],
+      "icon": "build/icon.ico"
     },
     "linux": {
       "target": [
@@ -108,7 +109,7 @@
           "Keywords": "writing;writer;novel;book;author;manuscript;wordprocessor;"
         }
       },
-      "maintainer": "Hugh Howey <hughhowey@gmail.com>"
+      "maintainer": "StromschlagProductions"
     },
     "appImage": {
       "artifactName": "${productName}-${arch}.${ext}"
@@ -160,7 +161,8 @@
       "!dictionaries/**",
       "!locales/_template.json",
       "!node_modules/koffi/build/koffi/{freebsd,linux,musl,openbsd,win32}_*/**",
-      "!node_modules/koffi/{src,vendor,doc}/**"
+      "!node_modules/koffi/{src,vendor,doc}/**",
+      "LICENSE"
     ],
     "toolsets": {
       "appimage": "1.0.3"

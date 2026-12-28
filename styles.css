@@ -2579,3 +2579,8 @@ html:is(:lang(ko), :lang(ja)) :is(#aux-paper h2, .pen-slot, .shelf-label, .shelf
    and a sheared one reads as a mistake, so kana and kanji stay upright, the
    page included; Latin faces keep their italics. */
 html:lang(ja) body { line-break: strict; overflow-wrap: break-word; font-synthesis-style: none; }
+
+/* The brand stays inside the existing collapsible chapter pane. */
+.stromneo-brand { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: -20px 16px 26px; padding: 18px 12px; border-radius: 6px; background: #262b30; color: #fff; }
+.stromneo-brand img { display: block; width: 72px; height: 72px; object-fit: contain; }
+.stromneo-brand strong { font-family: "Helvetica Neue", Arial, sans-serif; font-size: 23px; font-weight: 800; letter-spacing: -0.5px; }

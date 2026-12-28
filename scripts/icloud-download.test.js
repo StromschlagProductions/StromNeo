@@ -66,7 +66,7 @@ function loadMain({ brctlBrings = false } = {}) {
 
 test('a file brctl leaves in iCloud is read by a process of its own, and arrives', async () => {
   const m = loadMain();
-  const f = path.join(os.tmpdir(), 'NEO Library', 'library.json');
+  const f = path.join(os.tmpdir(), 'StromNeo Library', 'library.json');
   m.away.add(f);
   const left = await m.run(`whenLocal([${JSON.stringify(f)}], 2000)`);
   assert.equal(left.size, 0);
@@ -76,7 +76,7 @@ test('a file brctl leaves in iCloud is read by a process of its own, and arrives
 
 test('when brctl brings it, nothing else runs', async () => {
   const m = loadMain({ brctlBrings: true });
-  const f = path.join(os.tmpdir(), 'NEO Library', 'book.json');
+  const f = path.join(os.tmpdir(), 'StromNeo Library', 'book.json');
   m.away.add(f);
   const left = await m.run(`whenLocal([${JSON.stringify(f)}], 2000)`);
   assert.equal(left.size, 0);

@@ -17,21 +17,6 @@
 name: Build NEO Pocket
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'pocket/**'
-      - 'app/**'
-      - 'covers.js'
-      - 'styles.css'
-      - 'fonts/**'
-      - 'i18n.js'
-      - 'locales/**'
-      - 'main.js'
-      - 'scripts/pocket-www.js'
-      - '.github/workflows/pocket.yml'
-    tags:
-      - 'pocket-v*'
   workflow_dispatch: {}
 
 permissions:

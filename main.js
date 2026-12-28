@@ -39,7 +39,7 @@ if (process.platform === 'linux') app.commandLine.appendSwitch('enable-speech-di
 // covers any early access and non-redirected setups.
 // (Electron's Documents from the start, not the home folder's: the tests stand
 // in a throwaway folder there, and never write into a writer's real library)
-let LIBRARY_DIR = path.join((() => { try { return app.getPath('documents'); } catch { return path.join(os.homedir(), 'Documents'); } })(), 'NEO Library');
+let LIBRARY_DIR = path.join((() => { try { return app.getPath('documents'); } catch { return path.join(os.homedir(), 'Documents'); } })(), 'StromNeo Library');
 let LIBRARY_FILE = path.join(LIBRARY_DIR, 'library.json');
 // npm run try (scripts/try.js): NEO from source with settings of its own,
 // which point it at the throwaway copy of the library that script made, so
@@ -397,7 +397,7 @@ ipcMain.handle('library:usePocket', async () => useCloudLibrary(BrowserWindow.ge
 
 async function chooseLibraryFolder() {
   const win = BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0];
-  const defaultDir = path.join(app.getPath('documents'), 'NEO Library');
+  const defaultDir = path.join(app.getPath('documents'), 'StromNeo Library');
   const custom = LIBRARY_DIR !== defaultDir;
   // NEO Pocket's folder in iCloud Drive, once an iPad or iPhone has made it
   const cloud = pocketCloudLibrary();
@@ -513,9 +513,9 @@ function fallbackLibraryDir() {
   const spots = [];
   try {
     const docs = path.join(home, 'Documents');
-    if (fs.statSync(docs).isDirectory()) spots.push(path.join(docs, 'NEO Library'));
+    if (fs.statSync(docs).isDirectory()) spots.push(path.join(docs, 'StromNeo Library'));
   } catch { /* no plain Documents folder here */ }
-  spots.push(path.join(home, 'NEO Library'));
+  spots.push(path.join(home, 'StromNeo Library'));
   return spots.find((dir) => dir !== LIBRARY_DIR && folderWritable(dir)) || null;
 }
 function useLibraryDir(dir) {
@@ -596,13 +596,13 @@ function offerDocumentsLibrary() {
   const settings = readSettings();
   if (!settings.libraryDir || settings.keepLibraryDir === settings.libraryDir) return;
   if (path.resolve(LIBRARY_DIR) !== path.resolve(settings.libraryDir)) return;
-  const docs = path.join(app.getPath('documents'), 'NEO Library');
+  const docs = path.join(app.getPath('documents'), 'StromNeo Library');
   if (path.resolve(docs) === path.resolve(LIBRARY_DIR)) return;
   if (pathState(path.join(docs, 'library.json')) !== 'yes') return;
   const here = bookCount(LIBRARY_DIR);
   const there = bookCount(docs);
   // only a library NEO put beside Documents itself, or one with no books yet
-  const ownSpot = path.resolve(LIBRARY_DIR) === path.resolve(path.join(app.getPath('home'), 'NEO Library'));
+  const ownSpot = path.resolve(LIBRARY_DIR) === path.resolve(path.join(app.getPath('home'), 'StromNeo Library'));
   if (there <= here || (here > 0 && !ownSpot)) return;
   const r = dialog.showMessageBoxSync({
     type: 'question',
@@ -623,7 +623,7 @@ function offerDocumentsLibrary() {
   try { writeSettings(settings); } catch (err) { logError('settings', err); }
 }
 function awaitChosenLibrary(chosen) {
-  const fallback = path.join(app.getPath('documents'), 'NEO Library');
+  const fallback = path.join(app.getPath('documents'), 'StromNeo Library');
   while (!isDir(chosen)) {
     if (pathState(chosen) === 'blocked') {
       const dir = askLibraryBlocked(chosen);
@@ -762,7 +762,7 @@ function ensureLibrary() {
       authorName: '',
       penNames: [],
       firstRunDone: false,
-      pageTheme: 'night',
+      pageTheme: 'warm-gray',
       shelves: [{ id: 'shelf-1', name: t('Works in Progress'), bookIds: [] }]
     };
     fs.writeFileSync(LIBRARY_FILE, JSON.stringify(seed, null, 2));
@@ -1069,7 +1069,7 @@ function readLibraryFile() {
       if (d.startsWith('book-') && fs.existsSync(path.join(LIBRARY_DIR, d, 'chapters'))) ids.push(d);
     }
   } catch { /* empty */ }
-  const seed = { authorName: '', penNames: [], firstRunDone: ids.length > 0, pageTheme: 'night',
+  const seed = { authorName: '', penNames: [], firstRunDone: ids.length > 0, pageTheme: 'warm-gray',
     shelves: [{ id: 'shelf-1', name: t('Works in Progress'), bookIds: ids }] };
   logError('recovered', `library.json was lost; ${ids.length} books put back on one shelf`);
   try { writeJSON(LIBRARY_FILE, seed); } catch (err) { logError('recover write', err); }
@@ -2792,7 +2792,7 @@ function roomColor(theme) {
 function libraryPageTheme() {
   const own = readSettings().pageTheme;
   if (own) return own;
-  try { return isCloudOnly(LIBRARY_FILE) ? 'night' : JSON.parse(fs.readFileSync(LIBRARY_FILE, 'utf8')).pageTheme || 'night'; } catch { return 'night'; }
+  try { return isCloudOnly(LIBRARY_FILE) ? 'warm-gray' : JSON.parse(fs.readFileSync(LIBRARY_FILE, 'utf8')).pageTheme || 'warm-gray'; } catch { return 'warm-gray'; }
 }
 
 // ---------------------------------------------------------------------------
@@ -2823,7 +2823,8 @@ function createWindow() {
     ...(process.platform === 'darwin' ? { titleBarStyle: 'hiddenInset' } : {}),
     // Linux shows the window's own icon in its title bar and task bar; an
     // AppImage has no installed one to fall back on (#440)
-    ...(process.platform === 'linux' ? { icon: path.join(__dirname, 'build', 'icon.png') } : {}),
+    icon: path.join(__dirname, 'build', process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
+    title: 'StromNeo',
     backgroundColor: roomColor(libraryPageTheme()),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -3418,7 +3419,7 @@ ipcMain.on('uizoom:state', (_e, z) => {
 });
 // View and Format menu ticks: the focus level, the page, Brighter Interface, and the writing
 // format the page is using (body font, drop cap style, paragraph alignment).
-let viewState = { focus: 'off', pageTheme: 'night', uiBright: false, bodyFont: 'Charter ITC Std', dropCap: 'literary', align: null };
+let viewState = { focus: 'off', pageTheme: 'warm-gray', uiBright: false, bodyFont: 'Charter ITC Std', dropCap: 'literary', align: null };
 let keptTheme = null;
 ipcMain.on('view:state', (e, st) => {
   st = st || {};
@@ -3517,17 +3518,17 @@ function buildMenu() {
     ...(isMac ? [{
       role: 'appMenu',
       submenu: [
-        { role: 'about', label: t('About NEO') },
+        { role: 'about', label: t('About NEO').replace('NEO', 'StromNeo') },
         { type: 'separator' },
         { label: t('Options…'), click: () => sendToWindow({ type: 'options' }) },
         { type: 'separator' },
         { role: 'services', label: t('Services') },
         { type: 'separator' },
-        { role: 'hide', label: t('Hide NEO') },
+        { role: 'hide', label: t('Hide NEO').replace('NEO', 'StromNeo') },
         { role: 'hideOthers', label: t('Hide Others') },
         { role: 'unhide', label: t('Show All') },
         { type: 'separator' },
-        { role: 'quit', label: t('Quit NEO') }
+        { role: 'quit', label: t('Quit NEO').replace('NEO', 'StromNeo') }
       ]
     }] : []),
     {
@@ -3820,11 +3821,11 @@ function buildMenu() {
       label: t('Help'),
       submenu: [
         {
-          label: t('NEO Shortcuts'),
+          label: t('NEO Shortcuts').replace('NEO', 'StromNeo'),
           click: () => sendToWindow({ type: 'help' })
         },
         {
-          label: t('What’s New in NEO…'),
+          label: t('What’s New in NEO…').replace('NEO', 'StromNeo'),
           click: () => sendToWindow({ type: 'whatsNew' })
         },
         {
@@ -3833,7 +3834,7 @@ function buildMenu() {
         },
         { type: 'separator' },
         {
-          label: t('About NEO'),
+          label: t('About NEO').replace('NEO', 'StromNeo'),
           click: () => sendToWindow({ type: 'about' })
         },
         {
@@ -4088,8 +4089,8 @@ function lookForUpdate() {
 
 // what's on GitHub, for the fallback path and the release link
 async function latestReleaseFromGitHub() {
-  const res = await fetch('https://api.github.com/repos/hughhowey/neo/releases/latest', {
-    headers: { 'User-Agent': 'NEO-App' }
+  const res = await fetch('https://api.github.com/repos/StromschlagProductions/StromNeo/releases/latest', {
+    headers: { 'User-Agent': 'StromNeo-App' }
   });
   if (!res.ok) throw new Error('GitHub API returned ' + res.status);
   const data = await res.json();
@@ -4189,7 +4190,7 @@ app.whenReady().then(() => {
     if (process.platform === 'darwin' && fs.existsSync(devIcon)) {
       if (app.dock) app.dock.setIcon(devIcon);
       app.setAboutPanelOptions({
-        applicationName: 'NEO',
+        applicationName: 'StromNeo',
         applicationVersion: app.getVersion(),
         iconPath: devIcon
       });
@@ -4201,7 +4202,7 @@ app.whenReady().then(() => {
   try {
     // the real Documents folder (handles OneDrive-redirected Windows setups)
     try {
-      LIBRARY_DIR = path.join(app.getPath('documents'), 'NEO Library');
+      LIBRARY_DIR = path.join(app.getPath('documents'), 'StromNeo Library');
       // …unless the writer chose their own folder (File → Library Folder…)
       const chosen = readSettings().libraryDir;
       if (chosen) LIBRARY_DIR = awaitChosenLibrary(chosen);
@@ -4256,7 +4257,7 @@ app.whenReady().then(() => {
     logError('startup', err);
     try {
       dialog.showErrorBox(t('NEO failed to start'),
-        t('Please report this at github.com/hughhowey/neo/issues:') + '\n\n' + String((err && err.stack) || err));
+        t('Please report this at github.com/StromschlagProductions/StromNeo/issues:') + '\n\n' + String((err && err.stack) || err));
     } catch { /* nothing left to try */ }
   }
   app.on('activate', () => {

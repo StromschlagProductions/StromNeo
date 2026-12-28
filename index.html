@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <!-- only NEO's own script files run: nothing pasted or read from a book can -->
   <meta http-equiv="Content-Security-Policy" content="script-src 'self'; object-src 'none'; frame-src 'none'" />
-  <title>NEO</title>
+  <title>StromNeo</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -14,7 +14,7 @@
   <!-- ======================= BOOKSHELF ======================= -->
   <div id="bookshelf-view">
     <header id="shelf-header">
-      <h1>NEO</h1>
+      <h1>StromNeo</h1>
       <div class="shelf-header-right">
         <span id="author-chip" data-i18n-title title="Click to change your author name" role="button" tabindex="0"></span>
         <button id="import-btn" data-i18n-title title="Import .docx, .txt, or .md manuscripts"><span aria-hidden="true">&#8681;</span> <span data-i18n>Import</span></button>
@@ -75,6 +75,7 @@
     <!-- Left hover zone: chapter navigation -->
     <div id="nav-hotzone"></div>
     <nav id="nav-pane" data-i18n-label="Chapters">
+      <div class="stromneo-brand"><img src="build/emblem.png" alt="" width="72" height="72" /><strong>StromNeo</strong></div>
       <div id="nav-head">
         <span data-i18n>Chapters</span>
         <button id="nav-pin" data-i18n-title title="Keep this pane open" data-i18n-label="Keep this pane open" aria-pressed="false">&#9737;</button>

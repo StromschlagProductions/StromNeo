@@ -29,7 +29,7 @@ function mac({ pocket = true, ipad = false, answers = [0], firstRun = false } = 
   const home = path.join(base, 'home');
   const userData = path.join(base, 'userData');
   const docs = path.join(home, 'Documents');
-  const lib = path.join(docs, 'NEO Library');
+  const lib = path.join(docs, 'StromNeo Library');
   fs.mkdirSync(userData, { recursive: true });
   book(lib, 'book-wool-1');
   book(lib, 'book-shift-2');

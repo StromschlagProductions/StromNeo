@@ -25,8 +25,8 @@ for (const name of fs.readdirSync(os.tmpdir())) {
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), `neo-twodevices-test-${process.pid}-`));
 app.setPath('userData', path.join(tmp, 'app'));
 app.setPath('documents', tmp);
-fs.mkdirSync(path.join(tmp, 'NEO Library'));
-fs.writeFileSync(path.join(tmp, 'NEO Library', 'library.json'), JSON.stringify({
+fs.mkdirSync(path.join(tmp, 'StromNeo Library'));
+fs.writeFileSync(path.join(tmp, 'StromNeo Library', 'library.json'), JSON.stringify({
   authorName: '', penNames: [], firstRunDone: true, moreFeatures: true, pageTheme: 'night',
   shelves: [{ id: 'shelf-1', name: 'Works in Progress', bookIds: [] }]
 }));
@@ -41,7 +41,7 @@ let wc;
 const js = (code) => wc.executeJavaScript(code, true);
 const tick = (ms = 40) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const lib = path.join(tmp, 'NEO Library');
+const lib = path.join(tmp, 'StromNeo Library');
 let dir; // the book's folder
 const readMeta = () => JSON.parse(fs.readFileSync(path.join(dir, 'book.json'), 'utf8'));
 // the other device's book.json lands (a sync hands the file over whole)

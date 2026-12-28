@@ -4,7 +4,7 @@
 // path only when its name carries no version: NEO-1.6.5.AppImage was replaced
 // by NEO-1.6.6.AppImage beside it, and the menu entry or desktop file that
 // started the old one found nothing (#258). The release names the AppImages
-// without one (NEO-x86_64.AppImage, NEO-arm64.AppImage), so an update goes in
+// without one (StromNeo-x86_64.AppImage, StromNeo-arm64.AppImage), so an update goes in
 // where the old one was. The names come from electron-builder's own naming,
 // and the move from electron-updater's own install code, with the disk and
 // the new NEO's launch replaced.
@@ -50,8 +50,8 @@ function installedAt(running, downloaded) {
 }
 
 test('the release names its AppImages without a version', () => {
-  assert.equal(releaseName(Arch.x64), 'NEO-x86_64.AppImage');
-  assert.equal(releaseName(Arch.arm64), 'NEO-arm64.AppImage');
+  assert.equal(releaseName(Arch.x64), 'StromNeo-x86_64.AppImage');
+  assert.equal(releaseName(Arch.arm64), 'StromNeo-arm64.AppImage');
   for (const name of [releaseName(Arch.x64), releaseName(Arch.arm64)]) assert.doesNotMatch(name, /\d+\.\d+\.\d+/);
 });
 
@@ -67,7 +67,7 @@ test('an update goes in where the running AppImage is, under the same name (#258
 
 test('an AppImage from before, with the version in its name, moves once to the lasting name', () => {
   const home = '/home/writer/Applications';
-  assert.equal(installedAt(`${home}/NEO-1.6.5.AppImage`, `/tmp/neo-update/${releaseName(Arch.x64)}`), path.join(home, 'NEO-x86_64.AppImage'));
+  assert.equal(installedAt(`${home}/NEO-1.6.5.AppImage`, `/tmp/neo-update/${releaseName(Arch.x64)}`), path.join(home, 'StromNeo-x86_64.AppImage'));
   // (electron-updater joins with the platform's own separator)
   // which is the old behavior this replaces: a new versioned name every time
   assert.equal(installedAt(`${home}/NEO-1.6.5.AppImage`, '/tmp/neo-update/NEO-1.6.6.AppImage'), path.join(home, 'NEO-1.6.6.AppImage'));

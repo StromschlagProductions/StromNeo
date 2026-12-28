@@ -72,7 +72,7 @@ describe('the window\'s icon', () => {
     assert.ok(!build.files.some((f) => f.startsWith('!') && 'build/icon.png'.startsWith(f.slice(1).replace(/\/?\*+$/, ''))));
   });
 
-  test('the Mac and Windows have their own, and are not given one here', () => {
-    for (const platform of ['darwin', 'win32']) assert.equal(windowOn(platform).icon, undefined, platform);
+  test('Mac and Windows use the StromNeo window icon', () => {
+    for (const platform of ['darwin', 'win32']) assert.equal(windowOn(platform).icon, path.join(root, 'build', platform === 'win32' ? 'icon.ico' : 'icon.png'), platform);
   });
 });
