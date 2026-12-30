@@ -13,7 +13,7 @@ Persönliche Schreibanwendung für Romane und Prosa auf Grundlage von [NEO](http
 - Eigene Programmdaten und eigene Bibliothek unter `Dokumente/StromNeo Library`. Vorhandene NEO-Manuskripte werden nicht automatisch verschoben.
 - Aktualisierungen werden ausschließlich aus diesem StromNeo-Repository bezogen.
 
-Die erste Ausgabe ist für Windows x64. `StromNeo-Setup-2.0.8.exe` installiert die Anwendung. `StromNeo-2.0.8-portable.exe` läuft ohne Installation. Die Dateien sind nicht digital signiert, deshalb kann Windows eine Herausgeberwarnung anzeigen.
+Die erste Ausgabe ist für Windows x64. `StromNeo-Setup-2.0.9.exe` installiert die Anwendung. `StromNeo-2.0.9-portable.exe` läuft ohne Installation. Die Dateien sind nicht digital signiert, deshalb kann Windows eine Herausgeberwarnung anzeigen.
 
 ## Entwicklung
 

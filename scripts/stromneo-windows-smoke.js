@@ -82,7 +82,7 @@ async function run() {
   fs.writeFileSync('dist/StromNeo-Windows-UI.png', Buffer.from(picture.data, 'base64'));
 
   await evaluate('document.querySelector(".options-modal .m-ok").click()');
-  await evaluate('(async () => { const meta = await window.neo.createBook({ title: "Sound Test", author: "StromNeo Test" }); await openBook(meta.id); })()');
+  await evaluate('(async () => { const meta = await window.neo.createBook({ title: "Sound Test", author: "StromNeo Test" }); await openBook(meta.id); addEntry(0, "chapter"); })()');
   await evaluate('(() => { window.__typewriterPlayed = []; const make = AudioContext.prototype.createBufferSource; AudioContext.prototype.createBufferSource = function() { const source = make.call(this); const start = source.start.bind(source); source.start = (...args) => { window.__typewriterPlayed.push({duration:source.buffer.duration,rate:source.playbackRate.value}); return start(...args); }; return source; }; const body = document.querySelector("#chapters .chapter-body"); body.innerHTML = "<p>AB</p>"; body.focus(); const range = document.createRange(); range.selectNodeContents(body.firstChild); range.collapse(false); getSelection().removeAllRanges(); getSelection().addRange(range); })()');
   const press = async (key, code, virtualKey, text) => {
     await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key, code, windowsVirtualKeyCode: virtualKey, ...(text ? { text } : {}) });
