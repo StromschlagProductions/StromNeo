@@ -70,10 +70,45 @@ async function run() {
     await pause(250);
   }
   assert.ok(optionsReady, 'Menu action did not open Options');
+  assert.equal(await evaluate('!!document.querySelector("[data-opt=typewriterSoundEnabled]") && !!document.querySelector("[data-opt=typewriterSoundVolume]")'), true, 'Sound controls missing');
+  await evaluate('document.querySelector("[data-opt=typewriterSoundEnabled]").click()');
+  await evaluate('(() => { const volume = document.querySelector("[data-opt=typewriterSoundVolume]"); volume.value = "25"; volume.dispatchEvent(new Event("input", {bubbles:true})); volume.dispatchEvent(new Event("change", {bubbles:true})); })()');
+  await pause(300);
+  assert.equal(await evaluate('(async () => { const saved = await window.neo.readLibrary(); return saved.typewriterSoundEnabled === true && saved.typewriterSoundVolume === .25; })()'), true, 'Sound settings did not persist');
+  await evaluate('stromNeoTypingAudio.engine.ready()');
+  assert.equal(await evaluate('stromNeoTypingAudio.engine.status()'), 'ready', 'Bundled WAV files failed to decode');
+
   const picture = await cdp('Page.captureScreenshot', { format: 'png' });
   fs.writeFileSync('dist/StromNeo-Windows-UI.png', Buffer.from(picture.data, 'base64'));
+
+  await evaluate('document.querySelector(".options-modal .m-ok").click()');
+  await evaluate('(async () => { const meta = await window.neo.createBook({ title: "Sound Test", author: "StromNeo Test" }); await openBook(meta.id); })()');
+  await evaluate('(() => { window.__typewriterPlayed = []; const make = AudioContext.prototype.createBufferSource; AudioContext.prototype.createBufferSource = function() { const source = make.call(this); const start = source.start.bind(source); source.start = (...args) => { window.__typewriterPlayed.push({duration:source.buffer.duration,rate:source.playbackRate.value}); return start(...args); }; return source; }; const body = document.querySelector("#chapters .chapter-body"); body.innerHTML = "<p>AB</p>"; body.focus(); const range = document.createRange(); range.selectNodeContents(body.firstChild); range.collapse(false); getSelection().removeAllRanges(); getSelection().addRange(range); })()');
+  const press = async (key, code, virtualKey, text) => {
+    await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key, code, windowsVirtualKeyCode: virtualKey, ...(text ? { text } : {}) });
+    await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: virtualKey });
+    await pause(100);
+  };
+  // One trusted key warms up the device audio context. No delayed sound is queued.
+  await press('a', 'KeyA', 65, 'a');
+  await evaluate('window.__typewriterPlayed = []');
+  for (const [key, code, vk, text] of [['a','KeyA',65,'a'],[' ','Space',32,' '],['Enter','Enter',13,'\r'],['Backspace','Backspace',8,null]]) {
+    const count = await evaluate('window.__typewriterPlayed.length');
+    await press(key, code, vk, text);
+    assert.equal(await evaluate('window.__typewriterPlayed.length'), count + 1, 'Expected one sound for ' + key);
+  }
+  await evaluate('(() => { const body = document.querySelector("#chapters .chapter-body"); body.innerHTML = "<p>AB</p>"; body.focus(); const range = document.createRange(); range.setStart(body.firstChild.firstChild,0); range.collapse(true); getSelection().removeAllRanges(); getSelection().addRange(range); })()');
+  await press('Delete','Delete',46,null);
+  const sounded = await evaluate('window.__typewriterPlayed');
+  assert.equal(sounded.length, 5, 'Delete did not produce its own sound');
+  assert.ok(sounded.every((sample) => sample.rate === 1), 'Sample playback speed changed');
+  assert.ok(sounded[2].duration > .7 && sounded[2].duration < .9, 'Enter did not use the short carriage return');
+  assert.equal(sounded[3].duration, sounded[4].duration, 'Backspace and Delete did not use the same erase sample');
+  await evaluate('library.typewriterSoundEnabled = false; stromNeoTypingAudio.configure()');
+  await press('z','KeyZ',90,'z');
+  assert.equal(await evaluate('window.__typewriterPlayed.length'), 5, 'Sound played while disabled');
   assert.equal(child.exitCode, null, 'StromNeo exited unexpectedly');
-  console.log('Packaged assets, renderer startup, menu, Options, UI scaling and persistence verified.');
+  console.log('Packaged assets, menu, scaling, sound controls, sample decoding, real key sounds, disabled silence and settings persistence verified.');
 }
 run().catch((err) => { console.error(err); process.exitCode = 1; }).finally(() => {
   clearTimeout(deadline);

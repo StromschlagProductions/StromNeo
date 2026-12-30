@@ -970,5 +970,9 @@
   "Warm Gray": "Warmgrau",
   "StromSkript": "StromSkript",
   "StromSkript Dark": "StromSkript Dunkel",
-  "Interface size": "Oberfläche"
+  "Interface size": "Oberfläche",
+  "Typewriter sound": "Schreibmaschinensound",
+  "Play typewriter sounds while writing.": "Schreibmaschinenklänge beim Schreiben abspielen.",
+  "Sound volume": "Lautstärke",
+  "Typewriter sounds could not be loaded. Turn the sound off and on to retry.": "Die Schreibmaschinenklänge konnten nicht geladen werden. Zum erneuten Versuch aus- und einschalten."
 }

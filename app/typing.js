@@ -1155,3 +1155,61 @@ function handleEnter(e, body, chId) {
   }
   return false;
 }
+
+// Optional local audio feedback. It observes edits and never changes the text.
+const stromNeoTypingAudio = (() => {
+  if (!window.StromNeoTypewriter) return null;
+  let pending = null;
+  let composition = null;
+  const held = new Set();
+  const settings = () => ({ enabled: !!(library && library.typewriterSoundEnabled), volume: library && library.typewriterSoundVolume });
+  const engine = window.StromNeoTypewriter.create({ settings, notify: () => {
+    document.querySelectorAll('[data-typewriter-status]').forEach((el) => {
+      el.textContent = engine.status() === 'error' ? t('Typewriter sounds could not be loaded. Turn the sound off and on to retry.') : '';
+    });
+  } });
+  const targetOf = (target) => {
+    if (!book || !library || !library.typewriterSoundEnabled || $('#editor-view').hidden || !(target instanceof Element)) return null;
+    const body = target.closest('#chapters .chapter-body, #aux-editor');
+    return body && body.isContentEditable ? body : null;
+  };
+  const intent = (body, kind) => ({ body, kind, bookId: book.id, html: body.innerHTML, at: performance.now() });
+  const changed = (body) => {
+    const own = pending;
+    if (!own || own.body !== body || composition) return;
+    if (!book || own.bookId !== book.id || performance.now() - own.at > 200 || !body.isConnected) { pending = null; return; }
+    if (body.innerHTML === own.html) return;
+    pending = null;
+    engine.play(own.kind);
+  };
+  document.addEventListener('keydown', (event) => {
+    const body = targetOf(event.target);
+    if (!event.isTrusted || !body) return;
+    pending = null;
+    engine.activate();
+    if (composition || event.isComposing) { if (composition) composition.physical = true; return; }
+    const kind = window.StromNeoTypewriter.kindOf(event);
+    if (kind === 'modifier') {
+      const key = event.code || event.key;
+      if (!held.has(key)) { held.add(key); engine.play(kind); }
+    } else if (kind) pending = intent(body, kind);
+  }, true);
+  document.addEventListener('input', (event) => {
+    const body = targetOf(event.target);
+    if (body) changed(body);
+  }, true);
+  document.addEventListener('keyup', (event) => { held.delete(event.code || event.key); if (!pending?.composition) pending = null; });
+  document.addEventListener('pointerdown', (event) => { pending = null; if (event.isTrusted && targetOf(event.target)) engine.activate(); }, { passive: true });
+  document.addEventListener('compositionstart', (event) => {
+    const body = targetOf(event.target);
+    if (event.isTrusted && body) { composition = { ...intent(body, 'key'), physical: false }; pending = null; }
+  }, true);
+  document.addEventListener('compositionend', (event) => {
+    const own = composition; composition = null;
+    if (!own || !own.physical || !event.data) return;
+    pending = { ...own, at: performance.now(), composition: true };
+    queueMicrotask(() => changed(own.body));
+  }, true);
+  window.addEventListener('blur', () => { pending = null; composition = null; held.clear(); engine.stop(); });
+  return { configure: () => { pending = null; engine.configure(); if (settings().enabled) engine.activate(); }, engine };
+})();

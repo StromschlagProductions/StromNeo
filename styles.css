@@ -2609,3 +2609,6 @@ body.has-app-menu #dragstrip { display: none; }
 .shelf-brand { display: flex; align-items: center; gap: 12px; }
 .shelf-brand img { background: #262b30; border-radius: 5px; padding: 4px; object-fit: contain; }
 @media (max-width: 850px) { .app-ui-size span { display: none; } }
+.typewriter-volume-control { display: flex; align-items: center; gap: 12px; }
+.typewriter-volume-control input { width: 140px; min-width: 70px; accent-color: var(--accent); }
+.typewriter-volume-control output { min-width: 42px; text-align: right; }

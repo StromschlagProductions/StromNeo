@@ -59,7 +59,7 @@ jobs:
           draft: false
           body: |
             StromNeo für Windows auf Grundlage von NEO 2.0.3.
-            Skalierbare Menüleiste mit sichtbarer Größenwahl, korrigierte Logo-Verpackung, Charter ITC Std als bevorzugte lokal installierte Schrift, Warmgrau mit weißem Papier und StromSkript Dunkel.
+            Optionaler Schreibmaschinensound mit Lautstärkeregler und eigenen Klängen für Leertaste, Enter und Backspace/Entf. Skalierbare Menüleiste, Logo und Charter ITC Std als bevorzugte lokal installierte Schrift, Warmgrau mit weißem Papier und StromSkript Dunkel.
             Manuskripte liegen standardmäßig in Dokumente/StromNeo Library. Die kommerzielle Charter-Schrift ist nicht enthalten.
             Setup.exe installiert die App. Die portable.exe läuft ohne Installation. Die Dateien sind nicht digital signiert.
           files: |
