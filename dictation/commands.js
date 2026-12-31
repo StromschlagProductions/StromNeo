@@ -18,17 +18,20 @@ function dictationText(raw, commands = true) {
 
 // Short lead-in catches quiet consonants. Bound every request below
 // Whisper's 30-second window, preferring a natural pause after 16 seconds.
-function speechFrames(send) {
+function speechFrames(send, preview) {
   let frames = [], voiced = 0, quiet = 0;
+  function join(take) {
+    const audio = new Float32Array(take.length * 512);
+    take.forEach((frame, i) => audio.set(frame, i * 512));
+    return audio;
+  }
   function flush() {
     const take = frames;
     const valid = voiced >= 3;
     frames = [];
     voiced = quiet = 0;
     if (!valid) return;
-    const audio = new Float32Array(take.length * 512);
-    take.forEach((frame, i) => audio.set(frame, i * 512));
-    send(audio);
+    send(join(take));
   }
   function push(frame) {
     let energy = 0;
@@ -41,6 +44,10 @@ function speechFrames(send) {
       if (frames.length > 9) frames.shift();
     } else if (++quiet >= (frames.length > 500 ? 6 : 22)) flush();
     if (frames.length >= 800) flush();
+    // 32 ms frames. Only copy a snapshot when the recognizer is idle.
+    else if (voiced >= 5 && !quiet && frames.length >= 16 && (frames.length - 16) % 12 === 0) {
+      preview?.(() => join(frames));
+    }
   }
   return { push, flush };
 }

@@ -28,3 +28,23 @@ test('silence stays local, speech is flushed once at pause, long input stays bou
   frames.flush();
   assert.deepEqual(takes.slice(1), [800 * 512, 40 * 512]);
 });
+
+test('live snapshots grow while speaking and leave the final audio intact', () => {
+  const finals = [], snapshots = [];
+  const frames = speechFrames(audio => finals.push(audio), copy => snapshots.push(copy()));
+  const feed = (n, level) => { for (let i = 0; i < n; i++) frames.push(new Float32Array(512).fill(level)); };
+  feed(200, 0);
+  assert.equal(snapshots.length, 0);
+  feed(33, .1);
+  assert.deepEqual(snapshots.map(a => a.length), [16, 28, 40].map(n => n * 512));
+  snapshots[0].fill(0);
+  assert.equal(finals.length, 0);
+  feed(22, 0);
+  assert.equal(finals.length, 1);
+  assert.ok(finals[0][10 * 512] > 0);
+  assert.equal(finals[0].length, 64 * 512);
+  feed(16, .1);
+  frames.flush();
+  assert.equal(snapshots.at(-1).length, 16 * 512);
+  assert.equal(finals.length, 2);
+});

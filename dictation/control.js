@@ -22,6 +22,72 @@
   let worker, ready = false, session, target, progress = '', message = '';
   let next = 0;
   const queue = [];
+  // Outside the editable tree: provisional hypotheses must never enter undo,
+  // word counts, backups or the saved chapter.
+  const live = document.createElement('div');
+  live.className = 'dict-live';
+  live.hidden = true;
+  live.setAttribute('aria-hidden', 'true');
+  document.body.append(live);
+  let frameId = 0;
+  function placeLive() {
+    frameId = 0;
+    if ((!session && !queue.length) || panel.hidden || !unchanged()) {
+      live.hidden = true;
+      return;
+    }
+    const rect = getSelection().getRangeAt(0).getBoundingClientRect();
+    const box = rect.height ? rect : caretRect() || target.body.getBoundingClientRect();
+    const page = target.body.getBoundingClientRect();
+    const top = document.getElementById('app-menubar')?.getBoundingClientRect().bottom || 0;
+    live.hidden = box.bottom < top || box.top > innerHeight;
+    if (live.hidden) return;
+    const style = getComputedStyle(target.body);
+    live.style.fontFamily = style.fontFamily;
+    live.style.fontSize = style.fontSize;
+    const right = Math.min(innerWidth - 8, page.right);
+    const left = Math.max(8, Math.min(box.left, right - 180));
+    live.style.maxWidth = Math.max(150, right - left) + 'px';
+    live.style.left = left + 'px';
+    const height = live.offsetHeight;
+    const y = box.top + (box.height - Math.min(height, parseFloat(style.lineHeight) || box.height)) / 2;
+    live.style.top = Math.max(top, Math.min(innerHeight - height - 5, y)) + 'px';
+    live.scrollTop = live.scrollHeight;
+  }
+  function schedulePlacement() {
+    if (!frameId && (session || queue.length)) frameId = requestAnimationFrame(placeLive);
+  }
+  window.addEventListener('resize', schedulePlacement);
+  document.addEventListener('scroll', e => { if (e.target !== live) schedulePlacement(); }, true);
+  function showLive() {
+    const words = queue[0]?.words || session?.words;
+    const label = queue.length ? 'Erkenne …' : session?.active ? 'Höre zu …' : 'Mikrofon startet …';
+    live.textContent = words || label;
+    live.classList.toggle('listening', !words);
+    live.classList.toggle('finishing', !!queue.length);
+    if (frameId) cancelAnimationFrame(frameId);
+    placeLive();
+  }
+
+  // Whisper processes one request at a time. Never queue previews. If a
+  // sentence ends mid-preview, run its complete recording immediately after.
+  let preview = null;
+  function requestPreview(snapshot) {
+    if (!session?.active || preview || queue.length) return;
+    const audio = snapshot();
+    preview = { id: ++next, owner: session, commands: el('input').checked };
+    worker.postMessage({ type: 'take', id: preview.id, partial: true, audio }, [audio.buffer]);
+  }
+  function previewResult(data) {
+    const { owner, commands } = preview;
+    preview = null;
+    const words = dictationText(data.text || '', commands).trim();
+    if (queue.length) {
+      if (words) queue[0].words = words;
+      sendNext();
+    } else if (session === owner && words) session.words = words;
+    showLive();
+  }
   function render() {
     const active = session?.active;
     launch.textContent = active ? '● Pause' : 'Diktieren';
@@ -37,6 +103,7 @@
     status.textContent = message || (!worker ? '' : !ready ? progress : session ? active ? 'Mikrofon an' : 'Mikrofon wird geöffnet …' : 'Mikrofon aus');
     if (queue.length) status.textContent += ' · Erkennung läuft …';
     recovery.hidden = !draft.value;
+    showLive();
   }
   function caret() {
     const body = document.activeElement;
@@ -63,11 +130,12 @@
   }
   function release() {
     const old = session;
-    session = null;
     if (!old) return;
+    old.active = false;
     old.stream?.getTracks().forEach(track => track.stop());
     old.context?.close().catch(() => {});
     old.frames.flush();
+    session = null;
   }
   function pause(note = '') {
     release();
@@ -78,6 +146,7 @@
   function unloadModel(note = '') {
     worker?.terminate();
     worker = null;
+    preview = null;
     ready = false;
     queue.length = 0;
     pause(note);
@@ -88,12 +157,14 @@
   }
   function enqueue(audio) {
     if (!ready) return;
-    queue.push({ audio, id: ++next, commands: el('input').checked });
-    if (queue.length === 1) sendNext();
-    if (queue.length >= 5 && session) pause('Erkennung kommt nicht nach. Bitte kurz warten.');
+    queue.push({ audio, words: session?.words, id: ++next, commands: el('input').checked });
+    if (session) session.words = '';
+    if (queue.length === 1 && !preview) sendNext();
+    if (queue.length >= 5 && session?.active) pause('Erkennung kommt nicht nach. Bitte kurz warten.');
     render();
   }
   function result(data) {
+    if (preview && data.id === preview.id) return previewResult(data);
     const item = queue[0];
     if (!item || item.id !== data.id) return;
     queue.shift();
@@ -131,7 +202,7 @@
     target = caret();
     if (!target) return pause('Bitte den Cursor ohne Markierung in einen Romantext setzen.');
     message = '';
-    const current = session = { frames: speechFrames(enqueue) };
+    const current = session = { frames: speechFrames(enqueue, requestPreview) };
     render();
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });

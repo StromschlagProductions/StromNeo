@@ -122,9 +122,15 @@ async function run() {
   })()`), 'initialized');
   await evaluate(`(() => {
     document.querySelector('.dict-launch').click();
+    window.firstWords = document.querySelector('#chapters .chapter-body').innerHTML;
     window.Worker = class {
       postMessage(data) {
         if (data.type === 'load') this.onmessage({data:{type:'ready'}});
+        else if (data.partial) {
+          this.count = (this.count || 0) + 1;
+          const text = this.count === 1 ? 'Halb' : 'Hallo Welt';
+          setTimeout(() => this.onmessage({data:{type:'text',id:data.id,text}}), 50);
+        }
         else setTimeout(() => this.onmessage({data:{type:'text',id:data.id,text:'Hallo Komma Welt Punkt Neue Zeile Wer Fragezeichen'}}),50);
       }
       terminate(){}
@@ -143,12 +149,26 @@ async function run() {
     navigator.mediaDevices.getUserMedia = async () => dest.stream;
   })()`);
   await press('0','Numpad0',96,'0');
-  await pause(1200);
+  const liveLabel = 'document.querySelector(".dict-live").innerText';
+  const untilLabel = async expected => {
+    for (let i = 0; i < 80; i++) {
+      if (await evaluate(liveLabel) === expected) return;
+      await pause(40);
+    }
+    assert.equal(await evaluate(liveLabel), expected);
+  };
+  await untilLabel('Höre zu …');
+  await untilLabel('Halb');
+  await untilLabel('Hallo Welt');
+  assert.equal(await evaluate('document.querySelector(".dict-live").getBoundingClientRect().width > 0'), true);
+  assert.equal(await evaluate('document.querySelector("#chapters .chapter-body").innerHTML === firstWords'), true);
   assert.equal(await evaluate('document.querySelector(".dictation [role=status]").innerText'), 'Mikrofon an');
   await press('0','Numpad0',96,'0');
   await pause(500);
   assert.equal(await evaluate('testStream.getAudioTracks()[0].readyState'), 'ended');
   const dictated = await evaluate('document.querySelector("#chapters .chapter-body").innerText');
+  assert.equal(await evaluate('document.querySelector(".dict-live").hidden'), true);
+  assert.doesNotMatch(dictated, /Halb|Höre zu|Hallo Welt/);
   assert.match(dictated, /^Hallo, Welt\.\s+Wer\?/);
   await evaluate('document.querySelector(".dictation .unload").click()');
   assert.equal(await evaluate('document.querySelector(".dictation .record").innerText'), 'Whisper laden');
