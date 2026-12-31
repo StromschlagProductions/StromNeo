@@ -30,3 +30,4 @@ pocket/www/dict/
 # working files beside the repo, never part of it
 Claude outputs/
 docs/sessions/
+/dictation/runtime/

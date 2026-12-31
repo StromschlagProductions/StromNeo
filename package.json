@@ -1,7 +1,7 @@
 {
   "name": "stromneo",
   "productName": "StromNeo",
-  "version": "2.0.9",
+  "version": "2.0.10",
   "description": "A word processor for authors. Distraction-free by default.",
   "homepage": "https://github.com/StromschlagProductions/StromNeo",
   "main": "main.js",
@@ -40,7 +40,9 @@
     "package:mac": "electron-builder --mac",
     "package:win": "electron-builder --win",
     "package:linux": "electron-builder --linux",
-    "package:all": "electron-builder --mac --win --linux"
+    "package:all": "electron-builder --mac --win --linux",
+    "prepare:dictation": "node scripts/prepare-dictation.js",
+    "prestart": "npm run prepare:dictation"
   },
   "build": {
     "appId": "com.stromschlagproductions.stromneo",
@@ -166,7 +168,8 @@
     ],
     "toolsets": {
       "appimage": "1.0.3"
-    }
+    },
+    "beforePack": "./scripts/before-pack.js"
   },
   "author": "Hugh Howey",
   "license": "MIT",

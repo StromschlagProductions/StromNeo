@@ -30,6 +30,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: npm run prepare:dictation
       - name: Verify version
         shell: bash
         run: |
@@ -59,6 +60,7 @@ jobs:
           draft: false
           body: |
             StromNeo für Windows auf Grundlage von NEO 2.0.3.
+            Neu in der Menüleiste ist Diktieren mit Whisper auf Deutsch. Einmalig etwa 560 MB nach Bestätigung, WebGPU erforderlich. Start und Pause per Klick oder Num 0. Entladen gibt den Arbeitsspeicher frei.
             Optionaler Schreibmaschinensound mit Lautstärkeregler und eigenen Klängen für Leertaste, Enter und Backspace/Entf. Skalierbare Menüleiste, Logo und Charter ITC Std als bevorzugte lokal installierte Schrift, Warmgrau mit weißem Papier und StromSkript Dunkel.
             Manuskripte liegen standardmäßig in Dokumente/StromNeo Library. Die kommerzielle Charter-Schrift ist nicht enthalten.
             Setup.exe installiert die App. Die portable.exe läuft ohne Installation. Die Dateien sind nicht digital signiert.

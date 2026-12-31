@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <!-- only NEO's own script files run: nothing pasted or read from a book can -->
-  <meta http-equiv="Content-Security-Policy" content="script-src 'self'; object-src 'none'; frame-src 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; frame-src 'none'" />
   <title>StromNeo</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
@@ -174,5 +174,7 @@
   <script src="app/export.js"></script>
   <script src="app/print.js"></script>
   <script src="app/startup.js"></script>
+  <script src="dictation/commands.js"></script>
+  <script src="dictation/control.js"></script>
 </body>
 </html>

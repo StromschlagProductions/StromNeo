@@ -13,9 +13,17 @@ Persönliche Schreibanwendung für Romane und Prosa auf Grundlage von [NEO](http
 - Eigene Programmdaten und eigene Bibliothek unter `Dokumente/StromNeo Library`. Vorhandene NEO-Manuskripte werden nicht automatisch verschoben.
 - Aktualisierungen werden ausschließlich aus diesem StromNeo-Repository bezogen.
 
-Die erste Ausgabe ist für Windows x64. `StromNeo-Setup-2.0.9.exe` installiert die Anwendung. `StromNeo-2.0.9-portable.exe` läuft ohne Installation. Die Dateien sind nicht digital signiert, deshalb kann Windows eine Herausgeberwarnung anzeigen.
+Die erste Ausgabe ist für Windows x64. `StromNeo-Setup-2.0.10.exe` installiert die Anwendung. `StromNeo-2.0.10-portable.exe` läuft ohne Installation. Die Dateien sind nicht digital signiert, deshalb kann Windows eine Herausgeberwarnung anzeigen.
+
+## Diktieren auf Deutsch
+
+In der Windows-Menüleiste **Diktieren → Whisper laden** wählen. Wie bei StromSkript wird Whisper Large V3 Turbo von Hugging Face geladen (rund 560 MB, WebGPU erforderlich). Cursor ins Kapitel setzen und **Start** oder **Num 0** drücken. Erst bei „Mikrofon an“ sprechen. Bei kurzen Sprechpausen erscheint der Text. **Pause** oder **Num 0** gibt das Mikrofon frei und verarbeitet den Rest. **Entladen** beendet den Worker, das Modell bleibt im lokalen Cache, solange dieser verfügbar ist. Die App speichert keine Tonaufnahmen und sendet keine Sprache an einen Server.
+
+Whisper setzt Satzzeichen automatisch. Optional erkennt StromNeo die Wörter Punkt, Komma, Fragezeichen, Ausrufezeichen, Doppelpunkt, Semikolon sowie neue Zeile, nächste Zeile und neuer Absatz. Das sind Heuristiken. Bei wörtlicher Verwendung den Haken bei Sprachbefehle entfernen. Bei Cursorwechsel können noch ausstehende Ergebnisse im Diktierfenster eingefügt werden. Vor dem Schließen der App die Erkennung abwarten.
 
 ## Entwicklung
+
+Die Browser-Laufzeit wird beim Start und Paketbau mit npm und tar vorbereitet. Prüfsummen, Lizenzen und Worker basieren auf Stromscript, Stand c2e6718c46d79fddd83a5369939a582361b81d67.
 
 Node.js 24, `npm ci`, anschließend `npm start`. `npm test` führt die Tests aus. `npm run package:win` erstellt die Windows-Pakete. GitHub Actions baut und veröffentlicht sie bei einem zur Paketversion passenden `v*`-Tag.
 

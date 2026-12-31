@@ -107,6 +107,51 @@ async function run() {
   await evaluate('library.typewriterSoundEnabled = false; stromNeoTypingAudio.configure()');
   await press('z','KeyZ',90,'z');
   assert.equal(await evaluate('window.__typewriterPlayed.length'), 5, 'Sound played while disabled');
+  // Load the real packaged modules offline, then simulate speech and model output.
+  assert.equal(await evaluate(`(async () => {
+    const audio = new AudioContext({sampleRate:16000});
+    await audio.audioWorklet.addModule('dictation/capture.js');
+    await audio.close();
+    const wasm = await fetch('dictation/runtime/ort-wasm-simd-threaded.asyncify.wasm');
+    if (!WebAssembly.validate(await wasm.arrayBuffer())) return 'wasm';
+    const worker = new Worker('dictation/worker.js', {type:'module'});
+    return new Promise(resolve => {
+      worker.onmessage = e => { worker.terminate(); resolve(e.data.type); };
+      worker.onerror = e => resolve('worker error: ' + e.message);
+    });
+  })()`), 'initialized');
+  await evaluate(`(() => {
+    document.querySelector('.dict-launch').click();
+    window.Worker = class {
+      postMessage(data) {
+        if (data.type === 'load') this.onmessage({data:{type:'ready'}});
+        else setTimeout(() => this.onmessage({data:{type:'text',id:data.id,text:'Hallo Komma Welt Punkt Neue Zeile Wer Fragezeichen'}}),50);
+      }
+      terminate(){}
+    };
+    document.querySelector('.dictation .record').click();
+    const body = document.querySelector('#chapters .chapter-body');
+    body.focus();
+    getSelection().collapse(body.querySelector('p').firstChild, 0);
+    const mic = new AudioContext();
+    const dest = mic.createMediaStreamDestination();
+    const tone = mic.createOscillator();
+    tone.connect(dest);
+    tone.start();
+    mic.resume();
+    window.testStream = dest.stream;
+    navigator.mediaDevices.getUserMedia = async () => dest.stream;
+  })()`);
+  await press('0','Numpad0',96,'0');
+  await pause(1200);
+  assert.equal(await evaluate('document.querySelector(".dictation [role=status]").innerText'), 'Mikrofon an');
+  await press('0','Numpad0',96,'0');
+  await pause(500);
+  assert.equal(await evaluate('testStream.getAudioTracks()[0].readyState'), 'ended');
+  const dictated = await evaluate('document.querySelector("#chapters .chapter-body").innerText');
+  assert.match(dictated, /^Hallo, Welt\.\s+Wer\?/);
+  await evaluate('document.querySelector(".dictation .unload").click()');
+  assert.equal(await evaluate('document.querySelector(".dictation .record").innerText'), 'Whisper laden');
   assert.equal(child.exitCode, null, 'StromNeo exited unexpectedly');
   console.log('Packaged assets, menu, scaling, sound controls, sample decoding, real key sounds, disabled silence and settings persistence verified.');
 }

@@ -2612,3 +2612,25 @@ body.has-app-menu #dragstrip { display: none; }
 .typewriter-volume-control { display: flex; align-items: center; gap: 12px; }
 .typewriter-volume-control input { width: 140px; min-width: 70px; accent-color: var(--accent); }
 .typewriter-volume-control output { min-width: 42px; text-align: right; }
+
+.dictation {
+  position: fixed; top: 44px; right: 8px; z-index: 99;
+  zoom: var(--ui-zoom); width: min(300px, calc(100vw / var(--ui-zoom) - 16px));
+  max-height: calc(100vh / var(--ui-zoom) - 54px); overflow: auto;
+  padding: 14px; background: var(--pane); color: var(--ink);
+  border: 1px solid var(--muted); box-shadow: 0 6px 26px #0003; border-radius: 9px;
+  font: 15px/1.45 system-ui; overflow-wrap: anywhere;
+}
+.dictation header { display:flex; align-items:center; justify-content:space-between; }
+.dictation p, .dictation details { margin: 9px 0; }
+.dictation button, .dict-launch {
+  padding: 5px 10px; font: 500 15px system-ui; color: inherit; background: var(--bg-soft);
+  border: 1px solid var(--muted); border-radius: 5px; cursor:pointer; white-space:nowrap;
+}
+.dictation .record { padding: 10px 16px; background: #186550; color:white; }
+.dictation .live, .dict-launch.live { background:#a32b39; color:white; }
+.dictation button:disabled { opacity:.65; cursor:default; }
+.dictation textarea { width:100%; min-height:80px; font:inherit; }
+.dictation summary { cursor:pointer; }
+body.stromscript-dark .dictation { color: #e5e7e9; }
+body:not(.light) .dictation { color: #e5e7e9; }
