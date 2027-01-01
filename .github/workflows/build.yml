@@ -60,7 +60,8 @@ jobs:
           draft: false
           body: |
             StromNeo für Windows auf Grundlage von NEO 2.0.3.
-            Neue Live-Vorschau beim Diktieren. „Höre zu …“ und die vorläufig erkannten Wörter erscheinen gelb hinterlegt direkt am Cursor. Nur die endgültige Fassung gelangt in den Text. Einmalig etwa 560 MB nach Bestätigung, WebGPU erforderlich. Start und Pause per Klick oder Num 0. Entladen gibt den Arbeitsspeicher frei.
+            Neu sind die laufende Rechtschreibprüfung (abschaltbar unter Datei → Optionen → Schreiben), Einmal ignorieren, das gemeinsame Wörterbuch für alle Bücher einer Bibliothek und die deutsche Offline-Synonymsuche per Rechtsklick.
+            Live-Vorschau beim Diktieren. „Höre zu …“ und die vorläufig erkannten Wörter erscheinen gelb hinterlegt direkt am Cursor. Nur die endgültige Fassung gelangt in den Text. Einmalig etwa 560 MB nach Bestätigung, WebGPU erforderlich. Start und Pause per Klick oder Num 0. Entladen gibt den Arbeitsspeicher frei.
             Optionaler Schreibmaschinensound mit Lautstärkeregler und eigenen Klängen für Leertaste, Enter und Backspace/Entf. Skalierbare Menüleiste, Logo und Charter ITC Std als bevorzugte lokal installierte Schrift, Warmgrau mit weißem Papier und StromSkript Dunkel.
             Manuskripte liegen standardmäßig in Dokumente/StromNeo Library. Die kommerzielle Charter-Schrift ist nicht enthalten.
             Setup.exe installiert die App. Die portable.exe läuft ohne Installation. Die Dateien sind nicht digital signiert.

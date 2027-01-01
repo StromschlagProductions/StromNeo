@@ -42,6 +42,8 @@ async function openBook(bookId) {
   book = meta;
   showWindowTitle();
   forgetSnapshots();
+  if (!IS_POCKET) spellOn = library.liveSpelling !== false;
+  ignoredSpelling = new WeakMap();
   forgetSpelling();
   sideCardsKey = '';
   currentChapterId = null; // never carry a chapter reference across books
@@ -255,6 +257,7 @@ function renderChapters() {
     healStrayNbsp(body);
     wireChapterBody(body, chId);
   });
+  watchSpelling();
   if (nbspMarksEnabled) paintNonBreakingMarks();
   if (isScript()) {
     // the pages are counted before the pane lists the scenes; again once

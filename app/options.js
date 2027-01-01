@@ -115,6 +115,7 @@ async function openOptions() {
           ${IS_POCKET ? '' : `${check('typewriterSoundEnabled', !!library.typewriterSoundEnabled, t('Typewriter sound'), t('Play typewriter sounds while writing.'))}
           <label class="opt-row opt-select"><span class="opt-label">${t('Sound volume')}</span><span class="typewriter-volume-control"><input type="range" min="0" max="100" step="1" data-opt="typewriterSoundVolume" aria-label="${t('Sound volume')}" value="${Math.round(window.StromNeoTypewriter.volumeOf(library.typewriterSoundVolume) * 100)}"><output data-typewriter-volume>${Math.round(window.StromNeoTypewriter.volumeOf(library.typewriterSoundVolume) * 100)} %</output></span></label>
           <p class="opt-note" data-typewriter-status role="status">${stromNeoTypingAudio && stromNeoTypingAudio.engine.status() === 'error' ? t('Typewriter sounds could not be loaded. Turn the sound off and on to retry.') : ''}</p>`}
+          ${IS_POCKET ? '' : check('liveSpelling', library.liveSpelling !== false, t('Check spelling while typing'), t('Underline possible errors. You can also run a spellcheck from the Edit menu.'))}
           ${check('markdown', !markdownOff(), t('Markdown emphasis'), t('*italic* and **bold** typed as you write become italic and bold.'))}
           ${check('nbspMarks', !!library.nbspMarks, t('Non-breaking marks'), t('Tint the spaces and hyphens that hold a line together.'))}
           ${pressHoldShown ? check('pressHold', !!pressHoldOn, t('Press and hold for accents'), t('Hold a letter for é, ñ, ç and the rest. Off, held keys repeat.')) : ''}
@@ -171,6 +172,7 @@ async function openOptions() {
     if (opt.startsWith('feature:')) { await setFeature(opt.slice(8), on); paintAll(); return; }
     if (opt === 'typewriterSoundEnabled') { library.typewriterSoundEnabled = !!on; stromNeoTypingAudio?.configure(); await writeLibrary(library); return; }
     if (opt === 'typewriterSoundVolume') return;
+    if (opt === 'liveSpelling') return setLiveSpelling(on);
     if (opt === 'markdown') { if (on) delete library.markdownOff; else library.markdownOff = true; await writeLibrary(library); return; }
     if (opt === 'nbspMarks') { if (!!on !== nbspMarksEnabled) toggleNbspMarks(); return; }
     if (opt === 'pressHold') { window.neo.setPressHold(!!on); pressHoldOn = !!on; return; }

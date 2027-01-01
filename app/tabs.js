@@ -361,7 +361,7 @@ function switchTab(name) {
     t.classList.toggle('active', t.dataset.tab === name);
     t.setAttribute('aria-selected', t.dataset.tab === name ? 'true' : 'false');
   });
-  if (spellOn) setTimeout(scanSpellingHere, 0);
+  if (spellOn && name === 'manuscript') setTimeout(scanSpellingHere, 0);
   const paper = $('#paper');
   const aux = $('#aux-paper');
   const auxEditor = $('#aux-editor');
@@ -428,6 +428,7 @@ function switchTab(name) {
       auxEditor.dataset.kind = kind;
       auxEditor.dataset.book = bookId;
       auxEditor.contentEditable = 'true';
+      if (spellOn) spellScanEl(auxEditor, 'aux-' + kind);
       auxEditor.focus({ preventScroll: true });
       returnTo();
       findHere();

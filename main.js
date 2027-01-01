@@ -3289,6 +3289,9 @@ ipcMain.handle('spell:addedLanguages', () => Object.keys(addedDictionaries())
   .map((code) => ({ code, label: languageLabel(code) })));
 ipcMain.handle('spell:addDictionary', () => addDictionary().catch((err) => { logError('dictionary', err); return null; }));
 ipcMain.handle('spell:showAddedDictionaries', () => require('electron').shell.openPath(addedDictionariesDir()));
+ipcMain.handle('spell:edit', ({ sender }, action) => {
+  if (['cut', 'copy', 'paste', 'selectAll'].includes(action)) sender[action]();
+});
 ipcMain.handle('spell:check', async (_e, words) => {
   const res = await spellRequest({ type: 'check', words });
   if (res.ok) return res.result;

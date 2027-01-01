@@ -13,7 +13,15 @@ Persönliche Schreibanwendung für Romane und Prosa auf Grundlage von [NEO](http
 - Eigene Programmdaten und eigene Bibliothek unter `Dokumente/StromNeo Library`. Vorhandene NEO-Manuskripte werden nicht automatisch verschoben.
 - Aktualisierungen werden ausschließlich aus diesem StromNeo-Repository bezogen.
 
-Die erste Ausgabe ist für Windows x64. `StromNeo-Setup-2.0.11.exe` installiert die Anwendung. `StromNeo-2.0.11-portable.exe` läuft ohne Installation. Die Dateien sind nicht digital signiert, deshalb kann Windows eine Herausgeberwarnung anzeigen.
+Die erste Ausgabe ist für Windows x64. `StromNeo-Setup-2.0.12.exe` installiert die Anwendung. `StromNeo-2.0.12-portable.exe` läuft ohne Installation. Die Dateien sind nicht digital signiert, deshalb kann Windows eine Herausgeberwarnung anzeigen.
+
+## Rechtschreibung und Synonyme
+
+Unter **Datei → Optionen → Schreiben → Rechtschreibung beim Schreiben prüfen** lässt sich die standardmäßig aktive Prüfung abschalten. Die Sprache des Wörterbuchs steht unter **Sprache und Größe**. **Bearbeiten → Rechtschreibdurchgang** prüft bei aktivierter Automatik das Manuskript erneut. Bei ausgeschalteter Automatik startet und beendet der Befehl eine vorübergehende Prüfung.
+
+Ein Rechtsklick auf ein rot unterstrichenes Wort bietet Korrekturen, **Einmal ignorieren** für diese Textstelle und die Aufnahme ins persönliche Wörterbuch. Die Wörter werden in der Bibliothek gespeichert und gelten für alle Bücher darin. Die Ignorierung endet beim Ändern der Textstelle oder beim erneuten Öffnen des Buchs.
+
+**Rechtsklick → Synonyme …** öffnet auch bei abgeschalteter Prüfung den deutschen Offline-Thesaurus. Ein Klick auf einen Treffer ersetzt das ursprüngliche Wort. Bei gebeugten Wörtern wird auch nach der Grundform gesucht. Die Endung bitte selbst anpassen. Die Wortliste stammt aus StromSkript und basiert auf OpenThesaurus (Stand 2017, LGPL 2.1 oder später). [Quelle und Lizenzhinweise](thesaurus/LICENSES.txt).
 
 ## Diktieren auf Deutsch
 

@@ -57,6 +57,7 @@ contextBridge.exposeInMainWorld('neo', {
   pocketLibrary: () => ipcRenderer.invoke('library:pocket'),
   usePocketLibrary: () => ipcRenderer.invoke('library:usePocket'),
   installUpdate: () => ipcRenderer.invoke('update:install'),
+  wordEdit: (action) => ipcRenderer.invoke('spell:edit', action),
   spellCheckWords: (words) => ipcRenderer.invoke('spell:check', words),
   spellSuggest: (word) => ipcRenderer.invoke('spell:suggest', word),
   spellLearn: (word) => ipcRenderer.invoke('spell:learn', word),

@@ -264,12 +264,13 @@ test('learning a Romanian word removes cached Unicode-variant underlines across 
         return { nextNode: () => { const next = node; node = null; return next; } };
       },
       querySelector: (selector) => selector.startsWith('.chapter[') ? editors['ch-test'] : null,
+      querySelectorAll: () => [],
       caretRangeFromPoint: () => ({ startContainer: editors['ch-test'].node, startOffset: 2 })
     },
     Node: { TEXT_NODE: 3 }, NodeFilter: { SHOW_TEXT: 4 }, Range: TextRange,
     Highlight: Set, CSS: { highlights },
     $: () => editors['aux-editor'], t: (text) => text, tk: (text) => text, toast() {},
-    currentTab: 'manuscript', currentChapterId: 'ch-test', library: {},
+    currentTab: 'manuscript', currentChapterId: 'ch-test', IS_POCKET: false, library: { liveSpelling: false },
     captureMenu: (_x, _y, _word, _suggestions, callbacks) => { actions = callbacks; },
     window: { neo: {
       spellCheckWords: async (words) => (await send({ type: 'check', words })).result,
@@ -327,7 +328,7 @@ test('a book opened again is checked again: new pages, the same chapter ids', as
     },
     Node: { TEXT_NODE: 3 }, NodeFilter: { SHOW_TEXT: 4 }, Range: TextRange,
     Highlight: Set, CSS: { highlights }, t: (text) => text, toast() {},
-    currentTab: 'manuscript', currentChapterId: 'ch-test', library: {},
+    currentTab: 'manuscript', currentChapterId: 'ch-test', IS_POCKET: false, library: { liveSpelling: false },
     window: { neo: { spellCheckWords: async (words) => (await send({ type: 'check', words })).result } }
   });
   const app = require('./app-files').appSource();

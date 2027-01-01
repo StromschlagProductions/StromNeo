@@ -70,6 +70,7 @@ async function run() {
     await pause(250);
   }
   assert.ok(optionsReady, 'Menu action did not open Options');
+  assert.equal(await evaluate('document.querySelector("[data-opt=liveSpelling]").checked'), true);
   assert.equal(await evaluate('!!document.querySelector("[data-opt=typewriterSoundEnabled]") && !!document.querySelector("[data-opt=typewriterSoundVolume]")'), true, 'Sound controls missing');
   await evaluate('document.querySelector("[data-opt=typewriterSoundEnabled]").click()');
   await evaluate('(() => { const volume = document.querySelector("[data-opt=typewriterSoundVolume]"); volume.value = "25"; volume.dispatchEvent(new Event("input", {bubbles:true})); volume.dispatchEvent(new Event("change", {bubbles:true})); })()');
@@ -107,6 +108,67 @@ async function run() {
   await evaluate('library.typewriterSoundEnabled = false; stromNeoTypingAudio.configure()');
   await press('z','KeyZ',90,'z');
   assert.equal(await evaluate('window.__typewriterPlayed.length'), 5, 'Sound played while disabled');
+  // German Hunspell, the real text editor and OpenThesaurus from the packaged ASAR.
+  assert.equal(await evaluate('spellOn'), true, 'Spelling should start automatically');
+  await evaluate('changeSpellLanguage("de")');
+  assert.equal(await evaluate('library.spellLanguage'), 'de');
+  await evaluate(`(() => {
+    const body = document.querySelector('#chapters .chapter-body');
+    body.innerHTML = '<p>Ein Pudding.</p>';
+    body.focus();
+    getSelection().collapse(body.querySelector('p').firstChild, 11);
+    body.scrollIntoView({block:'center', behavior:'instant'});
+  })()`);
+  await cdp('Input.insertText', {text:' Zzqwickzz Zzqwickzz'});
+  const until = async expression => {
+    for (let n = 0; n < 80; n++) {
+      if (await evaluate(expression)) return;
+      await pause(80);
+    }
+    throw Error('Timed out: ' + expression + ' / ' + await evaluate('document.querySelector(".synonym-dialog p, .spell-menu")?.innerText || document.querySelector("#chapters .chapter-body").innerText'));
+  };
+  const errors = `[...(CSS.highlights.get('neo-spell') || [])].filter(r => r.toString() === 'Zzqwickzz').length`;
+  await until(errors + ' === 2');
+  const menuAt = async (word, last = false) => {
+    const point = await evaluate(`(() => {
+      const body = document.querySelector('#chapters .chapter-body');
+      const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+      let node, found;
+      while ((node = walker.nextNode())) {
+        const at = node.data.${last ? 'lastIndexOf' : 'indexOf'}(${JSON.stringify(word)});
+        if (at < 0) continue;
+        const range = new Range();
+        range.setStart(node, at + 2); range.setEnd(node, at + 3);
+        const box = range.getBoundingClientRect();
+        found = {x:box.x + box.width/2,y:box.y + box.height/2};
+        if (!${last}) break;
+      }
+      return found;
+    })()`);
+    assert.ok(point, 'Word missing: ' + word);
+    for (const type of ['mousePressed','mouseReleased']) await cdp('Input.dispatchMouseEvent', {type, ...point, button:'right', clickCount:1});
+    await until('!!document.querySelector(".spell-menu")');
+  };
+  await menuAt('Zzqwickzz');
+  await evaluate('document.querySelector("[data-action=ignore]").click()');
+  await until(errors + ' === 1');
+  await menuAt('Zzqwickzz', true);
+  await evaluate('document.querySelector("[data-action=learn]").click()');
+  await until(errors + ' === 0');
+  assert.ok(await evaluate('(async () => (await window.neo.readLibrary()).customWords.includes("Zzqwickzz"))()'));
+  await evaluate('setLiveSpelling(false)');
+  assert.equal(await evaluate('CSS.highlights.has("neo-spell")'), false);
+  await menuAt('Pudding');
+  await evaluate('document.querySelector("[data-action=synonyms]").click()');
+  await until('!!document.querySelector(".syn-results section button")');
+  await evaluate('[...document.querySelectorAll(".syn-results section button")].find(b => b.textContent === "Creme").click()');
+  assert.ok(await evaluate('document.querySelector("#chapters .chapter-body").innerText.includes("Ein Creme")'));
+  await evaluate('toggleSpellcheck()');
+  assert.equal(await evaluate('spellOn'), true);
+  await evaluate('toggleSpellcheck()');
+  assert.equal(await evaluate('spellOn'), false);
+  await evaluate('setLiveSpelling(true)');
+  console.log('German live and manual spelling, ignore once, dictionary, offline synonyms and replacement verified.');
   // Load the real packaged modules offline, then simulate speech and model output.
   assert.equal(await evaluate(`(async () => {
     const audio = new AudioContext({sampleRate:16000});

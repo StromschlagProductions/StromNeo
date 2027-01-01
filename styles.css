@@ -2652,3 +2652,21 @@ body:not(.light) .dictation { color: #e5e7e9; }
   .dict-live::after { animation: dict-pulse 1.1s ease-in-out infinite alternate; }
   @keyframes dict-pulse { to { opacity: .35; } }
 }
+
+.spell-menu {
+  font-size: calc(15px * var(--ui-zoom)); min-width: min(12em, 94vw);
+  max-width: min(26em, 95vw); max-height: 92vh; overflow-y: auto;
+}
+.spell-menu button { flex-shrink: 0; font: inherit; padding: .38em .7em; overflow-wrap: anywhere; }
+.spell-menu .sm-sep { flex-shrink: 0; }
+.synonym-dialog .modal { width: 590px; font: 16px/1.45 system-ui; padding: 22px 26px; }
+.synonym-dialog header, .synonym-dialog form { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
+.synonym-dialog h2 { margin: 0; font-size: 1.4em; }
+.synonym-dialog input { flex: 1 1 10em; min-width: 0; margin: 0; font: inherit; }
+.synonym-dialog button { font: inherit; cursor: pointer; border-radius: 6px; padding: 6px 10px; }
+.synonym-dialog .modal p { font: inherit; overflow-wrap: anywhere; margin-bottom: 8px; }
+.synonym-dialog .syn-results { max-height: calc(44vh / var(--ui-zoom)); overflow-y: auto; }
+.synonym-dialog section { padding: 9px 0; border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent); }
+.synonym-dialog button:not(.btn-gold) { background: transparent; color: inherit; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); margin: 3px; }
+.synonym-dialog button:not(.btn-gold):is(:hover, :focus-visible) { background: color-mix(in srgb, var(--accent) 18%, transparent); border-color: var(--accent); }
+.synonym-dialog footer { opacity: .8; font-size: .85em; margin-top: 14px; }

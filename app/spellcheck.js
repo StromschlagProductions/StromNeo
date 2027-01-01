@@ -9,6 +9,12 @@
    search — and a right-click menu for suggestions. Chapters scan lazily
    as the caret reaches them. */
 let spellOn = false;
+let ignoredSpelling = new WeakMap();
+const spellJobs = new Map();
+function ignoredAt(node, offset) {
+  const entry = ignoredSpelling.get(node);
+  return entry && entry.text === node.data && entry.offsets.has(offset);
+}
 let spellScanned = new Set();
 let spellRanges = new Map();     // key → [Range]
 const spellCache = new Map();    // word → correct?
@@ -23,6 +29,9 @@ function spellElFor(key) {
 
 async function spellScanEl(el, key) {
   if (!el || !spellOn) return;
+  if (key.startsWith('aux-') && el.dataset?.kind && key !== 'aux-' + el.dataset.kind) return;
+  const job = Symbol('spelling scan');
+  spellJobs.set(key, job);
   spellScanned.add(key);
   const occurrences = [];
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
@@ -67,11 +76,13 @@ async function spellScanEl(el, key) {
   const unknown = [...words].filter((w) => !spellCache.has(w));
   if (unknown.length) {
     const res = await window.neo.spellCheckWords(unknown);
+    if (spellJobs.get(key) !== job || el.isConnected === false) return;
     for (const w of unknown) spellCache.set(w, res[w] !== false);
   }
   if (!spellOn) return; // toggled off while we were checking
   const ranges = [];
   const mark = (node, start, end) => {
+    if (ignoredAt(node, start)) return;
     try {
       const r = new Range();
       r.setStart(node, start);
@@ -86,7 +97,7 @@ async function spellScanEl(el, key) {
     if (wrong.length) for (const pt of wrong) mark(o.node, pt.start, pt.end);
     else if (o.whole) mark(o.node, o.start, o.end); // every piece fine, the whole not
   }
-  const caps = capitalSlips(el);
+  const caps = capitalSlips(el).filter(r => !ignoredAt(r.startContainer, r.startOffset));
   for (const r of caps) ranges.push(r);
   capsRanges.set(key, caps);
   spellRanges.set(key, ranges);
@@ -169,38 +180,83 @@ function scanSpellingHere() {
   if (currentTab === 'manuscript') {
     const body = currentChapterId && spellElFor(currentChapterId);
     if (body) scanSpellingIn(body, currentChapterId);
-  } else {
-    scanSpellingIn($('#aux-editor'), 'aux-' + ($('#aux-editor').dataset.kind || 'notes'));
+  } else if (currentTab === 'notes') {
+    const notes = $('#aux-editor');
+    if (notes.dataset.kind) scanSpellingIn(notes, 'aux-' + notes.dataset.kind);
   }
 }
 
+// Also scan in a long uninterrupted typing run, without checking every key.
+const firstPendingEdit = new WeakMap();
 function scheduleSpellRescan(key, el) {
+  const now = performance.now();
+  if (!firstPendingEdit.has(el)) firstPendingEdit.set(el, now);
+  const wait = Math.max(0, Math.min(400, 1400 - (now - firstPendingEdit.get(el))));
+  spellJobs.delete(key);
   clearTimeout(saveTimers['sp-' + key]);
-  saveTimers['sp-' + key] = setTimeout(() => { if (spellOn) spellScanEl(el, key); }, 600);
+  saveTimers['sp-' + key] = setTimeout(() => {
+    firstPendingEdit.delete(el);
+    if (!spellOn || !el.isConnected) return;
+    if (key.startsWith('aux-') && key !== 'aux-' + el.dataset.kind) return;
+    spellScanEl(el, key);
+  }, wait);
 }
 
 // A book opened again has new pages under the same chapter ids: they're
 // checked anew, not counted as checked with underlines on the old pages
 function forgetSpelling() {
+  wordMenuRequest++;
+  scanGeneration++;
+  spellJobs.clear();
+  CSS.highlights.delete('neo-spell');
+  document.querySelector('.spell-menu')?.remove();
   spellScanned = new Set();
   spellRanges = new Map();
   capsRanges.clear();
 }
 
-function toggleSpellcheck() {
-  spellOn = !spellOn;
-  if (spellOn) {
-    spellScanned = new Set();
-    spellRanges = new Map();
-    capsRanges.clear();
-    scanSpellingHere();
-  } else {
-    CSS.highlights.delete('neo-spell');
-    spellRanges = new Map();
-    capsRanges.clear();
-    document.querySelector('.spell-menu')?.remove();
+// A manual pass checks every manuscript chapter, including those off screen.
+// While writing, only visible chapters and the current editor need scanning.
+let spellingObserver;
+let scanGeneration = 0;
+function watchSpelling() {
+  spellingObserver?.disconnect();
+  forgetSpelling();
+  if (!spellOn || IS_POCKET) return;
+  spellingObserver = new IntersectionObserver(entries => {
+    for (const { target, isIntersecting } of entries) {
+      if (isIntersecting && target.isConnected && spellOn) scanSpellingIn(target, target.closest('.chapter').dataset.id);
+    }
+  });
+  for (const body of document.querySelectorAll('#chapters .chapter-body[contenteditable="true"]')) spellingObserver.observe(body);
+}
+
+function setLiveSpelling(on) {
+  library.liveSpelling = on;
+  spellOn = on;
+  watchSpelling();
+  if (on && book) scanSpellingHere();
+  return writeLibrary(library);
+}
+async function manuscriptPass() {
+  const gen = scanGeneration;
+  for (const el of document.querySelectorAll('#chapters .chapter-body[contenteditable="true"]')) {
+    if (!spellOn || gen !== scanGeneration || !el.isConnected) return;
+    const key = el.closest('.chapter').dataset.id;
+    if (!spellScanned.has(key)) await spellScanEl(el, key);
+    await new Promise(resolve => setTimeout(resolve, 0));
   }
-  toast(spellOn ? t('Spellcheck on') : t('Spellcheck off'));
+}
+
+function toggleSpellcheck() {
+  const automatic = !IS_POCKET && library.liveSpelling !== false;
+  spellOn = automatic || !spellOn;
+  forgetSpelling();
+  if (spellOn) {
+    scanSpellingHere();
+    if (!IS_POCKET && currentTab === 'manuscript') manuscriptPass();
+  }
+  toast(automatic ? t('Checking spelling…') : spellOn ? t('Spellcheck on') : t('Spellcheck off'));
 }
 
 // Edit → Spellcheck Language: swap the dictionary, remember the choice with
@@ -218,10 +274,8 @@ async function changeSpellLanguage(code) {
   await writeLibrary(library);
   spellCache.clear();
   if (spellOn) {
-    spellScanned = new Set();
-    spellRanges = new Map();
-    capsRanges.clear();
-    CSS.highlights.delete('neo-spell');
+    ignoredSpelling = new WeakMap();
+    watchSpelling();
     scanSpellingHere();
   }
   // a dictionary the writer added (#280) is named in the interface's language
@@ -230,130 +284,145 @@ async function changeSpellLanguage(code) {
   toast(t('Spellcheck: {lang}', { lang }));
 }
 
-// right-click a flagged word for suggestions
+// The same word target drives corrections and the offline German thesaurus.
+// Discard delayed results if the author keeps typing or changes documents.
+let wordMenuRequest = 0;
+document.addEventListener('pointerdown', () => { wordMenuRequest++; }, true);
+document.addEventListener('keydown', () => { wordMenuRequest++; }, true);
 document.addEventListener('contextmenu', async (e) => {
-  if (!spellOn) return;
+  const request = ++wordMenuRequest;
+  if (e.defaultPrevented || (!spellOn && !window.StromSynonyms)) return;
   const editor = e.target.closest && e.target.closest('.chapter-body, #aux-editor');
-  if (!editor) return;
+  if (!editor || editor.isContentEditable === false) return;
   const pos = document.caretRangeFromPoint(e.clientX, e.clientY);
   if (!pos || pos.startContainer.nodeType !== Node.TEXT_NODE) return;
   const node = pos.startContainer;
+  if (editor.contains && !editor.contains(node)) return;
   const text = node.data;
-  // a capital slip (see capitalSlips): the letter's capital, and nothing to learn
-  let ws = pos.startOffset;
-  while (ws > 0 && /[\p{L}\p{M}]/u.test(text[ws - 1])) ws--;
-  for (const list of capsRanges.values()) {
-    const hit = list.find((r) => r.startContainer === node && r.startOffset === ws);
-    if (!hit) continue;
-    e.preventDefault();
-    const at = hit.startOffset;
-    const upper = text[at].toLocaleUpperCase(writingLanguage());
-    const chEl = editor.closest('.chapter');
-    showSpellMenu(e.clientX, e.clientY, text[at], [upper], {
-      replace: (s) => {
-        const sel = window.getSelection();
-        const r = document.createRange();
-        r.setStart(node, at); r.setEnd(node, at + 1);
-        sel.removeAllRanges(); sel.addRange(r);
-        document.execCommand('insertText', false, s);
-        if (chEl) spellScanEl(spellElFor(chEl.dataset.id), chEl.dataset.id);
-      }
-    });
-    return;
-  }
   const isW = (c) => /[\p{L}\p{M}'’]/u.test(c);
-  let a = pos.startOffset, b = pos.startOffset;
+  let a = pos.startOffset, b = a;
   while (a > 0 && isW(text[a - 1])) a--;
   while (b < text.length && isW(text[b])) b++;
+  while (a < b && /['’]/.test(text[a])) a++;
+  while (b > a && /['’]/.test(text[b - 1])) b--;
   if (a === b) return;
   let word = spellNorm(text.slice(a, b));
-  if (spellCache.get(word) !== false) {
-    // …or a hyphenated word underlined whole: every piece is a word, the
-    // whole isn't (see spellScanEl)
+  const flagged = w => spellOn && spellCache.get(w) === false;
+  if (!flagged(word)) {
     let wa = a, wb = b;
     while (text[wa - 1] === '-' && isW(text[wa - 2] || '')) { wa--; while (wa > 0 && isW(text[wa - 1])) wa--; }
     while (text[wb] === '-' && isW(text[wb + 1] || '')) { wb++; while (wb < text.length && isW(text[wb])) wb++; }
     const whole = spellNorm(text.slice(wa, wb));
-    if (whole === word || spellCache.get(whole) !== false) return; // only flagged words get our menu
-    if (text.slice(wa, wb).split('-').some((w) => spellCache.get(spellNorm(w)) === false)) return;
-    a = wa; b = wb; word = whole;
+    if (whole !== word && !text.slice(wa, wb).split('-').some(w => flagged(spellNorm(w)))) {
+      a = wa; b = wb; word = whole;
+    }
   }
+  const chEl = editor.closest('.chapter');
+  const key = editor.id === 'aux-editor' ? 'aux-' + (editor.dataset.kind || 'notes') : chEl?.dataset.id;
+  const capital = spellOn && capsRanges.get(key)?.some(r => r.startContainer === node && r.startOffset === a);
+  const wrong = flagged(word) && !ignoredAt(node, a);
+  if (!capital && !wrong && !window.StromSynonyms) return;
   e.preventDefault();
-  const chEl = editor.closest ? editor.closest('.chapter') : null;
-  const key = editor.id === 'aux-editor'
-    ? 'aux-' + (editor.dataset.kind || 'notes')
-    : (chEl ? chEl.dataset.id : null);
-  const sugg = await window.neo.spellSuggest(word);
-  showSpellMenu(e.clientX, e.clientY, word, sugg, {
-    replace: (s) => {
-      const sel = window.getSelection();
-      const r = document.createRange();
-      r.setStart(node, a); r.setEnd(node, b);
-      sel.removeAllRanges(); sel.addRange(r);
-      // a dictionary suggests its apostrophe straight (м'ясо); on the page
-      // it's ’, as NEO types it
-      document.execCommand('insertText', false, s.replace(/(?<=[\p{L}\p{M}])'(?=[\p{L}\p{M}])/gu, '’'));
-      if (key) spellScanEl(spellElFor(key), key);
-    },
-    learn: async () => {
+  const valid = () => node.isConnected && node.data === text && editor.isContentEditable !== false &&
+    (!editor.contains || (editor.contains(node) && editor.getClientRects().length > 0));
+  const rescan = () => { if (key) spellScanEl(editor, key); };
+  const replace = s => {
+    if (!valid()) return;
+    editor.focus?.({ preventScroll: true });
+    const sel = window.getSelection();
+    const r = document.createRange();
+    r.setStart(node, a); r.setEnd(node, b);
+    sel.removeAllRanges(); sel.addRange(r);
+    document.execCommand('insertText', false, s.replace(/(?<=[\p{L}\p{M}])'(?=[\p{L}\p{M}])/gu, '’'));
+    rescan();
+  };
+  const suggestions = wrong ? await window.neo.spellSuggest(word) : [];
+  if (!valid() || request !== wordMenuRequest) return;
+  if (capital && !wrong) suggestions.push(text[a].toLocaleUpperCase(writingLanguage()) + text.slice(a + 1, b));
+  const actions = { replace };
+  if (window.StromSynonyms) actions.synonyms = () => window.StromSynonyms(word, valid, replace);
+  if (wrong || capital) {
+    actions.ignore = () => {
+      if (!valid()) return;
+      if (ignoredSpelling.get(node)?.text !== text) ignoredSpelling.set(node, { text, offsets: new Set() });
+      ignoredSpelling.get(node).offsets.add(a);
+      rescan();
+    };
+  }
+  if (wrong) {
+    actions.learn = async () => {
+      if (!valid()) return;
       library.customWords = library.customWords || [];
       if (!library.customWords.includes(word)) library.customWords.push(word);
       await writeLibrary(library);
       await window.neo.spellLearn(word);
-      // Learning also accepts equivalent Unicode spellings. Recheck cached
-      // failures so those variants lose their underlines in every editor.
       spellCache.clear();
       spellCache.set(word, true);
       for (const k of [...spellScanned]) spellScanEl(spellElFor(k), k);
-    }
-  });
+    };
+  }
+  showSpellMenu(e.clientX, e.clientY, word, suggestions, actions);
 });
 
 function showSpellMenu(x, y, word, suggestions, actions) {
   document.querySelector('.spell-menu')?.remove();
   const menu = document.createElement('div');
   menu.className = 'spell-menu';
-  if (suggestions.length) {
-    for (const s of suggestions) {
-      const btn = document.createElement('button');
-      btn.textContent = s;
-      btn.onclick = () => { menu.remove(); actions.replace(s); };
-      menu.appendChild(btn);
-    }
-  } else {
-    const none = document.createElement('button');
-    none.textContent = t('No suggestions');
-    none.disabled = true;
-    menu.appendChild(none);
-  }
-  if (actions.learn) {
+  menu.setAttribute('role', 'menu');
+  const back = document.activeElement;
+  const listeners = new AbortController();
+  const dismiss = () => { listeners.abort(); menu.remove(); };
+  const button = (label, run, name) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.setAttribute('role', 'menuitem');
+    if (name) btn.dataset.action = name;
+    btn.textContent = label;
+    btn.disabled = !run;
+    btn.onmousedown = e => e.preventDefault();
+    btn.onclick = () => {
+      dismiss();
+      if (back?.isConnected) back.focus({ preventScroll: true });
+      run();
+    };
+    menu.append(btn);
+  };
+  const divider = () => {
+    if (!menu.childElementCount) return;
     const sep = document.createElement('div');
     sep.className = 'sm-sep';
-    menu.appendChild(sep);
-    const learn = document.createElement('button');
-    learn.textContent = t('Add “{word}” to dictionary', { word });
-    learn.onclick = () => { menu.remove(); actions.learn(); };
-    menu.appendChild(learn);
+    menu.append(sep);
+  };
+  for (const s of suggestions) button(s, () => actions.replace(s), 'replace');
+  if (actions.learn && !suggestions.length) button(t('No suggestions'));
+  divider();
+  if (actions.learn) button(t('Add “{word}” to dictionary', { word }), actions.learn, 'learn');
+  if (actions.ignore) button(t('Ignore once'), actions.ignore, 'ignore');
+  if (actions.synonyms) {
+    button(t('Synonyms…'), actions.synonyms, 'synonyms');
+    if (window.neo.platform === 'darwin' && featureOn('readAloud') && lookUpWord(String(getSelection()))) {
+      button(t('Look Up “{word}”', { word: String(getSelection()) }), () => window.neo.lookUpText());
+    }
+    divider();
+    if (spContextLine) button(spContextLine.hasAttribute('data-newpage') ? t('Remove Page Break') : t('Page Break Here'), spTogglePageBreak);
+    const selected = !getSelection().isCollapsed;
+    button(t('Cut'), selected && (() => window.neo.wordEdit('cut')));
+    button(t('Copy'), selected && (() => window.neo.wordEdit('copy')));
+    button(t('Paste'), () => window.neo.wordEdit('paste'));
+    button(t('Select All'), () => window.neo.wordEdit('selectAll'));
   }
   document.body.appendChild(menu);
   const r = menu.getBoundingClientRect();
-  menu.style.left = Math.min(x, window.innerWidth - r.width - 10) + 'px';
-  menu.style.top = Math.min(y + 4, window.innerHeight - r.height - 10) + 'px';
-  const back = document.activeElement; // where the writer was, to go back to
-  const close = (ev) => {
-    if (menu.contains(ev.target)) return;
-    menu.remove();
-    document.removeEventListener('mousedown', close, true);
-    document.removeEventListener('keydown', arrows, true);
-  };
-  // the keys do it too, so no hand leaves the keyboard: ↓ and ↑ walk the
-  // choices, Enter takes the one on, Esc closes the menu and goes back to the text
+  menu.style.left = Math.max(4, Math.min(x, innerWidth - r.width - 10)) + 'px';
+  menu.style.top = Math.max(4, Math.min(y + 4, innerHeight - r.height - 10)) + 'px';
+  const options = { capture: true, signal: listeners.signal };
+  document.addEventListener('mousedown', ev => { if (!menu.contains(ev.target)) dismiss(); }, options);
+  window.addEventListener('blur', dismiss, options);
   let on = -1;
-  const arrows = (ev) => {
-    if (!menu.isConnected) { document.removeEventListener('keydown', arrows, true); return; }
+  document.addEventListener('keydown', ev => {
+    if (!menu.isConnected) return dismiss();
     if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
       const choices = [...menu.querySelectorAll('button:not(:disabled)')];
-      if (!choices.length) return;
       ev.preventDefault();
       ev.stopPropagation();
       on = ev.key === 'ArrowDown' ? (on + 1) % choices.length : (on <= 0 ? choices.length : on) - 1;
@@ -361,14 +430,10 @@ function showSpellMenu(x, y, word, suggestions, actions) {
     } else if (ev.key === 'Escape') {
       ev.preventDefault();
       ev.stopPropagation();
-      menu.remove();
-      document.removeEventListener('mousedown', close, true);
-      document.removeEventListener('keydown', arrows, true);
-      if (back && back.focus) back.focus({ preventScroll: true });
-    }
-  };
-  document.addEventListener('mousedown', close, true);
-  document.addEventListener('keydown', arrows, true);
+      dismiss();
+      back?.focus({ preventScroll: true });
+    } else if (!menu.contains(ev.target) || !['Enter', ' '].includes(ev.key)) dismiss();
+  }, options);
 }
 
 let typewriterEnabled = false;
