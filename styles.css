@@ -2587,7 +2587,7 @@ html:lang(ja) body { line-break: strict; overflow-wrap: break-word; font-synthes
 
 /* The app menu scales with the interface while the manuscript keeps its zoom. */
 body.has-app-menu { --app-menu-height: calc(38px * var(--ui-zoom)); }
-#app-menubar { position: fixed; inset: 0 0 auto; height: 38px; width: calc(100vw / var(--ui-zoom)); zoom: var(--ui-zoom); display: flex; align-items: center; gap: 8px; padding: 0 10px; background: var(--pane); color: var(--muted); border-bottom: 1px solid color-mix(in srgb, var(--muted) 30%, var(--pane)); z-index: 100; }
+#app-menubar { container: appbar / inline-size; position: fixed; inset: 0 0 auto; height: 38px; width: calc(100vw / var(--ui-zoom)); zoom: var(--ui-zoom); display: flex; align-items: center; gap: 8px; padding: 0 10px; background: var(--pane); color: var(--muted); border-bottom: 1px solid color-mix(in srgb, var(--muted) 30%, var(--pane)); z-index: 100; }
 #app-menubar[hidden] { display: none; }
 #app-menubar > img { background: #262b30; border-radius: 4px; padding: 3px; width: 28px; height: 28px; object-fit: contain; flex-shrink: 0; }
 #app-menu-items { display: flex; align-items: center; overflow-x: auto; min-width: 0; flex: 1; }
@@ -2608,7 +2608,14 @@ body.has-app-menu #dragstrip { display: none; }
 .app-menu-panel hr { border: 0; border-top: 1px solid color-mix(in srgb, var(--muted) 25%, var(--pane)); margin: 4px 3px; }
 .shelf-brand { display: flex; align-items: center; gap: 12px; }
 .shelf-brand img { background: #262b30; border-radius: 5px; padding: 4px; object-fit: contain; }
-@media (max-width: 850px) { .app-ui-size span { display: none; } }
+@container appbar (max-width: 760px) {
+  .app-ui-size span { display: none; }
+  #app-menu-items > button, .app-ui-size button { padding-inline: 5px; }
+}
+@container appbar (max-width: 540px) {
+  #app-menubar > img { display: none; }
+  .app-ui-size #app-ui-percent { min-width: 0; }
+}
 .typewriter-volume-control { display: flex; align-items: center; gap: 12px; }
 .typewriter-volume-control input { width: 140px; min-width: 70px; accent-color: var(--accent); }
 .typewriter-volume-control output { min-width: 42px; text-align: right; }

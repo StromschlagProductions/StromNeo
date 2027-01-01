@@ -518,12 +518,16 @@ function setupStromNeoMenu() {
   const roots = document.getElementById('app-menu-items');
   if (!bar || !roots) return;
   let model = [];
-  let panels = [];
+  const panels = [];
+  const anchors = new WeakMap();
   let savedRange = null;
   let savedFocus = null;
   const label = (button, value) => { button.textContent = value; };
   const closeFrom = (depth) => {
-    panels.splice(depth).forEach((panel) => panel.remove());
+    panels.splice(depth).forEach((panel) => {
+      anchors.get(panel)?.setAttribute('aria-expanded', 'false');
+      panel.remove();
+    });
     if (!depth) roots.querySelectorAll('button').forEach((b) => b.setAttribute('aria-expanded', 'false'));
   };
   const remember = () => {
@@ -559,12 +563,12 @@ function setupStromNeoMenu() {
       if (entry.submenu) { button.setAttribute('aria-haspopup', 'menu'); button.setAttribute('aria-expanded', 'false'); }
       button.onmousedown = (e) => e.preventDefault();
       button.onclick = async () => {
-        if (entry.submenu) { button.setAttribute('aria-expanded', 'true'); panelFor(entry.submenu, button, depth + 1, true); }
+        if (entry.submenu) panelFor(entry.submenu, button, depth + 1, true);
         else { closeFrom(0); restore(); await window.neo.runMenu(entry.path); }
       };
       button.onmouseenter = () => {
         closeFrom(depth + 1);
-        if (entry.submenu) { button.setAttribute('aria-expanded', 'true'); panelFor(entry.submenu, button, depth + 1); }
+        if (entry.submenu && !button.disabled) panelFor(entry.submenu, button, depth + 1);
       };
       panel.appendChild(button);
     }
@@ -573,12 +577,31 @@ function setupStromNeoMenu() {
     panel.showPopover();
     const z = snapZoom(library && library.uiZoom);
     const rect = anchor.getBoundingClientRect();
-    panel.style.left = (depth ? rect.right : rect.left) / z + 'px';
-    panel.style.top = (depth ? rect.top : rect.bottom) / z + 'px';
-    const box = panel.getBoundingClientRect();
-    if (box.right > innerWidth) panel.style.left = Math.max(0, (depth ? rect.left - box.width : innerWidth - box.width - 4)) / z + 'px';
-    if (box.bottom > innerHeight) panel.style.top = Math.max(0, innerHeight - box.height - 4) / z + 'px';
-    if (focus) panel.querySelector('button:not(:disabled)')?.focus();
+    const top = bar.getBoundingClientRect().bottom;
+    panel.style.maxHeight = Math.max(50, (innerHeight - top - 4) / z) + 'px';
+    const width = panel.getBoundingClientRect().width;
+    let left = depth ? rect.right : rect.left;
+    if (depth && left + width > innerWidth - 4) {
+      if (rect.left >= width + 4) left = rect.left - width;
+      else {
+        // At high zoom a flyout would cover the very row being hovered.
+        // Wait for a click or Right arrow, then offer a way back.
+        if (!focus) { closeFrom(depth); return; }
+        left = rect.left;
+        const back = document.createElement('button');
+        back.type = 'button';
+        back.setAttribute('role', 'menuitem');
+        back.textContent = '‹ ' + anchor.querySelector('span').textContent;
+        back.onclick = () => { closeFrom(depth); anchor.focus(); };
+        panel.prepend(back);
+      }
+    }
+    anchors.set(panel, anchor);
+    anchor.setAttribute('aria-expanded', 'true');
+    panel.style.left = Math.max(0, Math.min(left, innerWidth - width - 4)) / z + 'px';
+    const height = panel.getBoundingClientRect().height;
+    panel.style.top = Math.max(top, Math.min(depth ? rect.top : top, innerHeight - height - 4)) / z + 'px';
+    if (focus) panel.querySelector('button:not(:disabled) span')?.parentElement.focus();
     panel.onkeydown = (e) => {
       const buttons = [...panel.querySelectorAll('button:not(:disabled)')];
       const index = buttons.indexOf(document.activeElement);

@@ -83,6 +83,12 @@ def test_menu(page):
     page.keyboard.press('Escape')
     page.wait_for_selector('#search-input', state='hidden')
     assert page.evaluate('!!book')
+    page.evaluate('library.uiZoom=3; applyFonts()')
+    menu(page, 'Format', 'Initialenstil', 'Aus')
+    until(page, "document.body.classList.contains('no-dropcap')")
+    menu(page, 'Format', 'Initialenstil', 'Fantasy')
+    until(page, "!!document.querySelector('.chapter-body.has-cap')")
+    page.click('[data-ui-step="0"]')
     print('All four initial styles, fonts, selection, pages, focus and search verified')
 
 
@@ -163,7 +169,8 @@ with sync_playwright() as p:
     assert sample in page.inner_text('.chapter-body')
     menu(page, 'File', 'Bookshelf')
     until(page, '!book')
-    page.evaluate('duplicateBook(bookMetaCache.get(library.shelves[0].bookIds[0]))')
+    page.locator('#shelves .book[data-book-id]').first.click(button='right')
+    page.get_by_role('menuitem', name='Duplicate', exact=True).click()
     until(page, 'library.shelves[0].bookIds.length===2')
     assert page.evaluate('neo.listBooks().then(items=>items.length)') == 2
     print('Additional exports, help, language switching and duplication verified')
