@@ -513,7 +513,7 @@ function showHelp() {
 
 // Desktop menus use the same commands as Electron, with scalable text.
 function setupStromNeoMenu() {
-  if (!window.neo.readMenu || IS_MAC || window.Capacitor) return;
+  if (!window.neo.readMenu || (IS_MAC && window.neo.platform !== 'web') || window.Capacitor) return;
   const bar = document.getElementById('app-menubar');
   const roots = document.getElementById('app-menu-items');
   if (!bar || !roots) return;

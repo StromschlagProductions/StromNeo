@@ -7,6 +7,7 @@
 let libraryDirPath = '';
 
 function coverUrl(meta) {
+  if (window.neo.platform === 'web') return window.neo.coverUrl(meta.coverImage);
   // Pocket serves the library through a URL; desktop hands a plain path
   if (/^[a-z]+:\/\//.test(libraryDirPath)) {
     return libraryDirPath + '/' + encodeURIComponent(meta.id) + '/' + encodeURIComponent(meta.coverImage);
@@ -1340,7 +1341,7 @@ function bookTile(meta, opts = {}) {
         ...(featureOn('exports') ? [{ label: t('Text (.txt)'), value: 'txt' }, { label: t('Markdown (.md)'), value: 'md' }, { label: t('HTML (.html)'), value: 'html' }] : []),
         { label: 'PDF (.pdf)', value: 'pdf' },
         { label: t('Word (.docx)'), value: 'docx' }, { label: t('EPUB (.epub)'), value: 'epub' },
-        ...(window.Capacitor || isPageMeta(meta) ? [] : [{ label: t('Paperback for KDP…'), value: 'paperback' }])
+        ...(window.Capacitor || window.neo.platform === 'web' || isPageMeta(meta) ? [] : [{ label: t('Paperback for KDP…'), value: 'paperback' }])
       ]);
       if (!fmt) return;
       if (window.Capacitor || fmt === 'paperback') {

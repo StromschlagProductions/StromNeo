@@ -2,7 +2,22 @@
 
 Persönliche Schreibanwendung für Romane und Prosa auf Grundlage von [NEO](https://github.com/hughhowey/neo) von Hugh Howey (MIT-Lizenz).
 
-[Windows herunterladen](https://github.com/StromschlagProductions/StromNeo/releases/latest)
+[StromNeo im Browser öffnen](https://larseickstaedt.de/StromNeo/) · [Windows herunterladen](https://github.com/StromschlagProductions/StromNeo/releases/latest)
+
+## StromNeo Web
+
+In Chrome die Seite öffnen und in der Adressleiste auf das Installationssymbol klicken. Das eigene Fenster verwendet dasselbe Bücherregal wie der Tab im selben Chrome-Profil. Der erste Start braucht eine Internetverbindung. Sobald die App geladen und für den Offline-Start gespeichert ist, kannst du auch ohne Netz schreiben. Neue Versionen werden im Hintergrund geladen und nach dem Schließen aller StromNeo-Fenster aktiviert.
+
+**Bücher sind lokal im Website-Speicher dieses Browserprofils.** Das Löschen der Website-Daten oder des Profils kann die Bücher löschen. Vermeide den Inkognitomodus. Die Web-App lädt keine Manuskripte auf GitHub und synchronisiert sie nicht automatisch mit anderen Geräten oder der Windows-App.
+
+- Im geöffneten Buch über **Datei → Buch sichern** regelmäßig eine eigene `.stromneo`-Datei außerhalb des Browsers speichern. Sie enthält auch Notizen und Momentaufnahmen. Nur eigene Sicherungen verwenden.
+- Im Bücherregal über **Datei → Sicherung öffnen** die Datei als neues Buch einlesen. Vorhandene Bücher bleiben erhalten.
+- Für den Wechsel aus der Desktop-App ein Buch als Word-Datei exportieren und im Browser über **Importieren** einlesen. Das überträgt den Manuskripttext. Separate Notizen und die Versionsgeschichte bleiben in der Desktop-Bibliothek.
+- Diktieren erfordert ein Mikrofon, WebGPU und einen separaten Modelldownload. Der PDF-Export nutzt den Druckdialog des Browsers. Native Funktionen wie die Druckvorbereitung für Taschenbücher bleiben in der Desktop-App.
+
+Der Workflow [StromNeo Web](https://github.com/StromschlagProductions/StromNeo/actions/workflows/web.yml) testet und veröffentlicht Änderungen an `main` über GitHub Pages. Lokal im Git-Checkout mit Node 24 erst `npm ci --ignore-scripts`, dann `npm run build:web` und `python -m http.server 4186 --bind 127.0.0.1 --directory dist` ausführen. Die App liegt unter `http://127.0.0.1:4186/StromNeo/`. Für `python web/test.py` werden Playwright und Chromium oder Chrome benötigt.
+
+## StromNeo für Windows
 
 - Optionaler Schreibmaschinensound unter Datei → Optionen → Schreiben, mit Lautstärkeregler. Verwendet die zehn freigegebenen StromSkript-Klänge, einschließlich Leertaste, Enter und Backspace/Entf. Anfangs ausgeschaltet, lokal und offline nutzbar. Quellen unter `assets/audio/typewriter/SOURCE.txt`.
 - Skalierbare Windows-Menüleiste mit dauerhaft sichtbarer Oberflächengröße (90–300 %). Die Schreibseite hat weiterhin ihren eigenen Zoom.
