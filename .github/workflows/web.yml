@@ -24,6 +24,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --ignore-scripts
+      - run: node --test scripts/web-menu.test.js scripts/format-menu.test.js scripts/features.test.js
       - run: npm run build:web
       - name: Test writing, offline restart, backups and exports in Chrome
         run: |
@@ -55,7 +56,10 @@ jobs:
         run: |
           url="${SITE/#http:/https:}"
           for attempt in {1..12}; do
-            if curl -fsSL --proto '=https' --max-time 12 "${url%/}/" | grep 'manifest.webmanifest' &&
+            if curl -fsSL --proto '=https' --max-time 15 "${url%/}/bridge.js?revision=$GITHUB_SHA" -o /tmp/stromneo-bridge.js &&
+               grep -Fq "Web · ${GITHUB_SHA:0:7}" /tmp/stromneo-bridge.js &&
+               curl -fsSL --proto '=https' --max-time 12 "${url%/}/menu-template.js" | grep 'function stromNeoMenuTemplate' &&
+               curl -fsSL --proto '=https' --max-time 12 "${url%/}/" | grep 'manifest.webmanifest' &&
                curl -fsSL --proto '=https' --max-time 12 "${url%/}/sw.js" | grep 'const version = prefix'; then
               echo "StromNeo Web available at $url" >> "$GITHUB_STEP_SUMMARY"
               exit 0

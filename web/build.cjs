@@ -36,8 +36,16 @@ const parser = section(main, 'const decodeEntities =', 'function readTextFile(fp
     .replace("const JSZip = require('jszip');", '')
     .replace("fs.readFileSync(fp)", "bytes")
     .replace('readTextFile(fp)', 'decodeText(bytes)');
+copy('menu-template.js');
+copy('whats-new.json');
+const languages = {};
+for (const name of fs.readdirSync(path.join(src, 'locales'))) {
+  if (/^[a-z]{2,3}(-[A-Z]{2})?\.json$/.test(name)) languages[name.slice(0,-5)] = JSON.parse(read('locales/' + name));
+}
+const revision = require('node:child_process').execFileSync('git', ['rev-parse','--short','HEAD'], {cwd:src,encoding:'utf8'}).trim();
 const bridge = read('web/bridge.js')
-  .replace('/* German */', () => read('locales/de.json'))
+  .replace('BUILD_REVISION', revision)
+  .replace('/* languages */', () => JSON.stringify(languages))
   .replace('/* spell methods */', () => section(pocket, '    spellCheckWords:', '    appVersion:'))
   .replace('/* spell worker */', () => section(pocket, '  let spellCodes =', '  // No right-click'))
   .replace('/* import helpers */', () => section(parser, 'const decodeEntities =', "  if (ext === '.docx') {"))
@@ -52,7 +60,7 @@ write('index.html', read('index.html')
   <meta name="theme-color" content="#252a2e">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/brand/icon.png">`)
-  .replace('<script src="i18n.js">','<script src="jszip.min.js"></script>\n  <script src="bridge.js"></script>\n  <script src="i18n.js">')
+  .replace('<script src="i18n.js">','<script src="jszip.min.js"></script>\n  <script src="menu-template.js"></script>\n  <script src="bridge.js"></script>\n  <script src="i18n.js">')
   .replace('<div id="shelves"', '<div class="web-storage" role="status">Bücher werden nur in diesem Browser gespeichert. Für den Gerätewechsel im Buch „Datei → Buch sichern“ wählen.</div><div id="shelves"'));
 fs.appendFileSync(path.join(out,'styles.css'), `
 .web-storage { text-align:center; font-size: .95rem; padding: 8px 16px; color: var(--muted); }

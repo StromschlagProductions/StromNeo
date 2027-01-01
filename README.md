@@ -15,6 +15,14 @@ In Chrome die Seite öffnen und in der Adressleiste auf das Installationssymbol 
 - Für den Wechsel aus der Desktop-App ein Buch als Word-Datei exportieren und im Browser über **Importieren** einlesen. Das überträgt den Manuskripttext. Separate Notizen und die Versionsgeschichte bleiben in der Desktop-Bibliothek.
 - Diktieren erfordert ein Mikrofon, WebGPU und einen separaten Modelldownload. Der PDF-Export nutzt den Druckdialog des Browsers. Native Funktionen wie die Druckvorbereitung für Taschenbücher bleiben in der Desktop-App.
 
+### Menüs und Funktionen
+
+- **Format → Initialenstil** ändert den großen Buchstaben am Kapitelanfang. Zur Wahl stehen Literarisch, Fantasy, Science-Fiction und Aus. Die Einstellung gilt für die gesamte Bibliothek. In Drehbüchern hat der Text ein festes Format.
+- **Datei → Optionen → Funktionen** schaltet unter anderem die Absatzausrichtung, weitere Schriften, Seitenansichten, den Fokusmodus und zusätzliche Exportformate frei. Wähle nur die Funktionen aus, die du verwenden möchtest.
+- **Darstellung → Seite** enthält die sechs Farbvarianten. Unter **Datei → Exportieren** findest du die Ausgabeformate. **Hilfe → Über StromNeo** zeigt den Stand der Webversion an.
+
+Web und Desktop verwenden dieselbe Vorlage in `menu-template.js`. Die Webversion hat eigene Befehle für Sicherungen. Bibliotheksordner, Mailversand, KI-Cover, die KDP-Druckvorbereitung und die Windows-Fenstersteuerung bleiben Desktopfunktionen. Im Browser kannst du eigene Coverbilder auswählen und einzelne Wörter lernen. Zusätzliche Wörterbuchdateien lassen sich dort nicht installieren. Chrome kann bestimmte Tastenkürzel selbst belegen.
+
 Der Workflow [StromNeo Web](https://github.com/StromschlagProductions/StromNeo/actions/workflows/web.yml) testet und veröffentlicht Änderungen an `main` über GitHub Pages. Lokal im Git-Checkout mit Node 24 erst `npm ci --ignore-scripts`, dann `npm run build:web` und `python -m http.server 4186 --bind 127.0.0.1 --directory dist` ausführen. Die App liegt unter `http://127.0.0.1:4186/StromNeo/`. Für `python web/test.py` werden Playwright und Chromium oder Chrome benötigt.
 
 ## StromNeo für Windows

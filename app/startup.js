@@ -44,7 +44,10 @@ function installLinuxBodyFonts() {
     Cambria: LINUX_BODY_FONTS['Source Serif Pro'],
     Constantia: LINUX_BODY_FONTS['Libre Baskerville']
   };
-  for (const key of Object.keys(BODY_FONTS)) delete BODY_FONTS[key];
+  for (const key of Object.keys(BODY_FONTS)) {
+    if (window.neo.platform === 'web' && key === DEFAULT_BODY_FONT) continue;
+    delete BODY_FONTS[key];
+  }
   Object.assign(BODY_FONTS, LINUX_BODY_FONTS);
   for (const [key, stack] of Object.entries(legacy)) {
     Object.defineProperty(BODY_FONTS, key, {
@@ -259,6 +262,11 @@ $('#nav-list').addEventListener('keydown', (e) => {
 });
 
 loadLibrary().then(() => {
+  if (window.neo.platform === 'web') {
+    const resume = sessionStorage.getItem('neo-reopen');
+    sessionStorage.removeItem('neo-reopen');
+    if (resume && library.shelves.some(s => s.bookIds.includes(resume))) openBook(resume);
+  }
   applyLook();
   typewriterEnabled = !!library.typewriter;
   applyTypewriter();

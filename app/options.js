@@ -89,7 +89,7 @@ async function openOptions() {
   bd.className = 'modal-backdrop';
   bd.setAttribute('aria-labelledby', 'opt-title');
   optionsOpen = bd;
-  const features = FEATURES.filter((f) => !IS_POCKET || f.pocket);
+  const features = FEATURES.filter((f) => (!IS_POCKET || f.pocket) && (f.key !== 'covers' || window.neo.platform !== 'web'));
   const check = (id, on, label, desc) => `
     <label class="opt-row">
       <input type="checkbox" data-opt="${id}"${on ? ' checked' : ''}>

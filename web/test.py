@@ -1,4 +1,5 @@
 """Run with Playwright and local Chromium against the built site or a Pages URL."""
+import re
 import time
 import os
 import shutil
@@ -33,9 +34,56 @@ def new_page(browser):
     return page
 
 
+def menu(page, title, *items):
+    page.get_by_role('menuitem', name=title, exact=True).click()
+    for depth, item in enumerate(items):
+        panel = page.locator('.app-menu-panel').nth(depth)
+        panel.locator('button span').filter(has_text=re.compile('^(?:✓ )?' + re.escape(item) + '$')).click()
+
+
 def file_menu(page, action):
-    page.get_by_role('menuitem', name='Datei', exact=True).click()
-    page.get_by_text(action, exact=True).click()
+    menu(page, 'Datei', action)
+
+
+def test_menu(page):
+    assert page.locator('#app-menu-items button').all_inner_texts() == [
+        'Datei', 'Bearbeiten', 'Format', 'Darstellung', 'Hilfe']
+    for label, style in [('Aus', 'none'), ('Science-Fiction', 'scifi'),
+                         ('Literarisch', 'literary'), ('Fantasy', 'fantasy')]:
+        menu(page, 'Format', 'Initialenstil', label)
+        until(page, f"library.fonts.dropcap === '{style}'")
+        assert page.evaluate("document.body.classList.contains('no-dropcap')") == (style == 'none')
+        assert page.evaluate("""async() => (await neo.readMenu()).find(i => i.label==='Format')
+          .submenu.find(i => i.label==='Initialenstil').submenu.filter(i=>i.checked).map(i=>i.label)""") == [label]
+    until(page, "!!document.querySelector('.chapter-body.has-cap')")
+    menu(page, 'Format', 'Textschrift', 'Jost')
+    until(page, "library.fonts.body==='Jost'")
+    menu(page, 'Format', 'Textschrift', 'Charter ITC Std')
+    file_menu(page, 'Optionen…')
+    for feature in ['formatting', 'pages', 'focus', 'exports', 'poetry', 'penNames']:
+        page.locator(f'[data-opt="feature:{feature}"]').check()
+    page.click('.options-modal .m-ok')
+    page.evaluate('focusChapterStart(book.chapterOrder[0])')
+    menu(page, 'Format', 'Absatz ausrichten', 'Zentriert')
+    until(page, "document.querySelector('.chapter-body p').style.textAlign==='center'")
+    menu(page, 'Format', 'Absatz ausrichten', 'Links')
+    until(page, "document.querySelector('.chapter-body p').style.textAlign===''")
+    menu(page, 'Format', 'Seitenbreite', 'Breit')
+    menu(page, 'Format', 'Seiten anzeigen')
+    menu(page, 'Format', 'Zwei Seiten nebeneinander')
+    until(page, 'pagedEnabled && twoPageEnabled')
+    menu(page, 'Format', 'Zwei Seiten nebeneinander')
+    menu(page, 'Format', 'Seiten anzeigen')
+    menu(page, 'Darstellung', 'Fokusmodus', 'Satz')
+    until(page, "focusLevel==='sentence'")
+    menu(page, 'Darstellung', 'Fokusmodus', 'Aus')
+    menu(page, 'Darstellung', 'Hellere Oberfläche')
+    page.keyboard.press('Control+f')
+    page.wait_for_selector('#search-input')
+    page.keyboard.press('Escape')
+    page.wait_for_selector('#search-input', state='hidden')
+    assert page.evaluate('!!book')
+    print('All four initial styles, fonts, selection, pages, focus and search verified')
 
 
 with sync_playwright() as p:
@@ -49,6 +97,7 @@ with sync_playwright() as p:
     page.evaluate('focusChapterStart(book.chapterOrder[0])')
     page.keyboard.insert_text(sample)
     until(page, "Array.from(CSS.highlights.get('neo-spell')||[]).some(r => r.toString()==='Zzqwizz')")
+    test_menu(page)
     page.keyboard.press('Control+s')
     page.evaluate('snapChain')
     until(page, "neo.snapshotList(book.id).then(s=>s.length>0)")
@@ -65,16 +114,18 @@ with sync_playwright() as p:
     page.evaluate('openBook(library.shelves[0].bookIds[0])')
     page.wait_for_selector('.chapter-body')
     assert sample in page.inner_text('.chapter-body')
+    assert page.evaluate("library.fonts.dropcap==='fantasy' && library.fonts.body==='Charter ITC Std' && library.pageWidth==='wide'")
+    assert page.evaluate("featureOn('focus') && featureOn('exports')")
     print('Offline reload and persistence verified')
     with page.expect_download() as dl:
-        file_menu(page, 'Word (.docx)')
+        menu(page, 'Datei', 'Exportieren', 'Word (.docx)')
     word = dl.value.path()
     assert sample.encode() in zipfile.ZipFile(word).read('word/document.xml')
     with page.expect_download() as dl:
         file_menu(page, 'Buch sichern …')
     backup = dl.value.path()
     assert sample in backup.read_text()
-    page.evaluate("neo.runMenu(['pageTheme','stromscript-dark'])")
+    menu(page, 'Darstellung', 'Seite', 'StromSkript Dunkel')
     page.click('[data-ui-step="1"]')
     assert page.evaluate("document.body.classList.contains('stromscript-dark')")
     assert page.inner_text('#app-ui-percent') != '100%'
@@ -88,7 +139,34 @@ with sync_playwright() as p:
     }""")
     page.click('[data-action="synonyms"]')
     page.wait_for_selector('.syn-results section')
+    page.click('.syn-close')
     print('Offline synonyms, interface scaling, theme and DOCX verified')
+    for label, ext in [('Markdown (.md)', '.md'), ('Webseite (.html)', '.html'), ('EPUB (.epub)', '.epub')]:
+        with page.expect_download() as exported:
+            menu(page, 'Datei', 'Exportieren', label)
+        assert exported.value.suggested_filename.endswith(ext)
+        if ext == '.epub':
+            with zipfile.ZipFile(exported.value.path()) as epub:
+                assert any(b'Pudding' in epub.read(name) for name in epub.namelist() if name.endswith('.xhtml'))
+        else:
+            assert b'Pudding' in exported.value.path().read_bytes()
+    menu(page, 'Hilfe', 'Über StromNeo')
+    page.wait_for_selector('.about-version')
+    assert 'Web' in page.inner_text('.about-version')
+    page.click('.modal .m-ok')
+    file_menu(page, 'Optionen…')
+    with page.expect_navigation():
+        page.select_option('[data-opt="uiLanguage"]', 'en')
+    page.wait_for_selector('.chapter-body')
+    assert page.evaluate('book.id') == original
+    assert page.get_by_role('menuitem', name='File', exact=True).is_visible()
+    assert sample in page.inner_text('.chapter-body')
+    menu(page, 'File', 'Bookshelf')
+    until(page, '!book')
+    page.evaluate('duplicateBook(bookMetaCache.get(library.shelves[0].bookIds[0]))')
+    until(page, 'library.shelves[0].bookIds.length===2')
+    assert page.evaluate('neo.listBooks().then(items=>items.length)') == 2
+    print('Additional exports, help, language switching and duplication verified')
     other = new_page(browser)
     other.on('dialog', lambda d: d.accept())
     with other.expect_file_chooser() as chooser:

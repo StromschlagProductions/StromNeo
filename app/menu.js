@@ -414,7 +414,7 @@ function bookShortcutSections() {
       [K('⌘S', 'Ctrl+S'), tk('Take a snapshot of the book'), tk('NEO saves as you type; a snapshot keeps the book as it stands now. They’re on the Darlings tab.')],
       [K('⌘,', 'Ctrl+,'), tk('Goals and writing sprints')],
       [K('⌘⇧I', 'Ctrl+Shift+I'), tk('Import manuscripts')],
-      [K('⌘E', 'Ctrl+E'), tk('Email a draft to yourself')]
+      ...(window.neo.platform === 'web' ? [] : [[K('⌘E', 'Ctrl+E'), tk('Email a draft to yourself')]])
     ] },
     { title: tk('View & window'), rows: [
       [[K('⌘⇧F', 'Ctrl+Shift+F'), K('⌘Enter', 'Ctrl+Enter'), ...(IS_MAC ? [] : ['F11'])], tk('Toggle full screen')],

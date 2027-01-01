@@ -4,7 +4,16 @@ if (!window.isSecureContext && location.protocol === 'http:') {
   location.replace(location.href.replace(/^http:/, 'https:'));
   return;
 }
-const de = Object.assign({}, /* German */);
+const dictionaries = Object.assign({}, /* languages */);
+const languages = Object.entries(dictionaries).map(([code, value]) => ({code, name:value._meta?.name || code}))
+  .sort((a,b) => a.name.localeCompare(b.name));
+const languageKey = 'stromneo-web-ui';
+let locale = 'de';
+try {
+  const saved = localStorage.getItem(languageKey);
+  if (Object.hasOwn(dictionaries, saved)) locale = saved;
+} catch { /* use German */ }
+const dict = { ...dictionaries[locale.split('-')[0]], ...dictionaries[locale] };
 const outstanding = new Set();
 let failed = false;
 
@@ -235,29 +244,114 @@ async function printHtml(html) {
 }
 
 let callback;
-const menu = [
-  ['Datei', ['Bücherregal','shelf'], ['Buch sichern …','backup'], ['Sicherung öffnen …','restore'],
-    ['Momentaufnahme','snapshot'], ['Buch importieren …','import'], ['Kapitel importieren …','importChapters'],
-    ['Zurück ins Regal …','reshelve'], ['Word (.docx)','export','docx'], ['Text (.txt)','export','txt'],
-    ['EPUB','export','epub'], ['Drucken / PDF …','export','pdf'], ['Optionen …','options']],
-  ['Bearbeiten', ['Rückgängig','edit','undo'], ['Wiederherstellen','edit','redo'],
-    ['Suchen und Ersetzen','find'], ['Rechtschreibdurchgang','spellcheck']],
-  ['Ansicht', ['Warmgrau','pageTheme','warm-gray'], ['StromSkript Dunkel','pageTheme','stromscript-dark'],
-    ['StromSkript Hell','pageTheme','stromscript'], ['Nacht','pageTheme','night'], ['Seitenansicht','pagedView'],
-    ['Schreibmaschinenmodus','typewriter'], ['Vollbild','fullscreen']],
-  ['Schrift', ['Charter ITC Std','bodyFont','Charter ITC Std'], ['Georgia','bodyFont','Georgia'],
-    ['Andere Schrift …','bodyFontPick'], ['Schrift vergrößern','fontSize',1], ['Schrift verkleinern','fontSize',-1]],
-  ['Werkzeuge', ['Statistik','stats'], ['Optionen …','options'], ['Tastenkürzel','help']]
-];
-function enabled(type) {
-  if (!library?.firstRunDone) return false;
-  if (['shelf','backup','snapshot','importChapters','export','find','spellcheck','edit'].includes(type)) return !!book;
-  if (['import','reshelve','restore'].includes(type)) return !book;
-  return true;
+const menuState = { viewState: {}, scriptState: {}, pagesState: {}, featuresState: {} };
+const report = key => value => { menuState[key] = value; };
+
+async function checkWebUpdate() {
+  try {
+    const reg = await navigator.serviceWorker.getRegistration();
+    if (!reg || !navigator.onLine) throw Error();
+    await reg.update();
+    if (reg.installing || reg.waiting) {
+      toast('Update gefunden. Schließe nach dem Laden alle StromNeo-Fenster und öffne die App erneut.', 8000);
+    } else toast(t('NEO is up to date').replace('NEO', 'StromNeo'));
+  } catch { toast(t('Couldn’t check for updates — try again later')); }
 }
+async function bookFile(fn) {
+  try { await fn(); }
+  catch (error) { toast('Fehler bei der Buchsicherung. ' + error.message, 8000); }
+}
+
+// Rebuild on every open. The editor reports the same checkmarks, document
+// kind and feature flags it sends to Electron. Never run a stale menu path.
+function webMenu() {
+  const open = !!book && !$('#editor-view').hidden;
+  return window.stromNeoMenuTemplate({
+    ...menuState, t, web: true, isMac: false, isWin: !IS_LINUX, bookOpenState: open,
+    pageKey: (accelerator, click) => ({ accelerator, click, registerAccelerator: false }),
+    toggleFullscreen: neo.fullscreenToggle,
+    pocketInfo: async() => {
+      const choice = await optionModal(t('NEO for iPad and iPhone'),
+        t('NEO Pocket is NEO for iPad and iPhone, free on the App Store.'), [
+          { label:t('Get NEO Pocket'), value:'store' }, { label:t('OK'), value:'ok' }
+        ]);
+      if (choice === 'store') window.open('https://apps.apple.com/app/id6816721843', '_blank', 'noopener,noreferrer');
+    },
+    sendToWindow: msg => msg.type === 'checkUpdate' ? checkWebUpdate() : callback(msg),
+    fileExtras: [
+      { label: t('Bookshelf'), enabled: open, click: backToShelf },
+      { label: t('Back up book…'), enabled: open, click: () => bookFile(backup) },
+      { label: t('Open backup…'), enabled: !open, click: () => bookFile(restore) },
+      { type: 'separator' }
+    ]
+  });
+}
+function webItems(items, prefix = []) {
+  return items.filter(item => item.visible !== false).map(item => {
+    const path = [...prefix, items.indexOf(item)];
+    return {
+      path, label: item.label || '', type: item.type, checked: !!item.checked,
+      accelerator: item.accelerator || '', enabled: item.enabled !== false,
+      submenu: item.submenu ? webItems(item.submenu, path) : null
+    };
+  });
+}
+function runWebMenu(path) {
+  if (!library?.firstRunDone || !Array.isArray(path)) return;
+  let items = webMenu(), item;
+  for (const index of path) {
+    item = items?.[index];
+    if (!Number.isInteger(index) || !item || item.enabled === false || item.visible === false) return;
+    items = item.submenu;
+  }
+  if (!item || items) return;
+  if (item.click) return item.click();
+  if (item.role) return neo.wordEdit(item.role);
+}
+
+// Chrome does not install Electron accelerators. Leave keys already
+// handled by the renderer (including Ctrl+S and Shift+Enter) to it.
+document.addEventListener('keydown', e => {
+  if (e.defaultPrevented || e.isComposing || e.altKey || !(e.ctrlKey || e.metaKey) ||
+      !library?.firstRunDone || document.querySelector('.modal-backdrop:not([hidden]), .app-menu-panel')) return;
+  const key = e.key.toLowerCase();
+  if (!e.shiftKey && key === 'enter') {
+    e.preventDefault();
+    if (!e.repeat) neo.fullscreenToggle();
+    return;
+  }
+  if (!(e.shiftKey ? ['l','c','r','j','i','o','f','t'] : ['f',',','0']).includes(key)) return;
+  const accelerator = 'CmdOrCtrl+' + (e.shiftKey ? 'Shift+' : '') + key.toUpperCase();
+  function find(items) {
+    for (const it of items) {
+      if (it.visible === false || it.enabled === false) continue;
+      if (it.accelerator === accelerator && it.registerAccelerator !== false) return it;
+      const nested = it.submenu && find(it.submenu);
+      if (nested) return nested;
+    }
+  }
+  const action = find(webMenu());
+  if (!action) return;
+  e.preventDefault();
+  if (!e.repeat) action.click();
+});
+document.addEventListener('fullscreenchange', () => callback({ type:'fullScreen', value:!!document.fullscreenElement }));
+
 const neo = window.neo = {
-  platform:'web', paper:'A4', i18n:{locale:'de',dict:de,base:{}},
-  appVersion:async() => 'Web', isPackaged:() => false, logError:console.error,
+  platform:'web', paper:'A4', i18n:{locale,dict,base:dictionaries.en},
+  uiLanguages:async() => ({list:languages, current:locale}),
+  setUiLanguage:code => {
+    if (!Object.hasOwn(dictionaries, code) || code === locale) return;
+    localStorage.setItem(languageKey, code);
+    callback({type:'uiLanguage', value:code});
+  },
+  reloadForLanguage:async() => {
+    await snapChain.catch(() => {});
+    for (let i = 0; pending() && i < 100; i++) await new Promise(resolve => setTimeout(resolve, 50));
+    if (failed || pending()) return toast('Änderungen sind noch nicht gespeichert. Sprachwechsel beim nächsten Start.');
+    location.reload();
+  },
+  appVersion:async() => 'Web · BUILD_REVISION', isPackaged:() => false, logError:console.error,
   libraryPath:async() => 'Browser',
   readLibrary:() => get('library.json', {
     authorName:'', penNames:[], firstRunDone:false, pageTheme:'stromscript', spellLanguage:'de',
@@ -290,6 +384,29 @@ const neo = window.neo = {
       };
     });
   },
+  duplicateBook:(source,title) => transaction('readwrite', (s,done) => {
+    const id = 'book-' + crypto.randomUUID();
+    let copy;
+    const r = s.openCursor(range(source + '/'));
+    r.onsuccess = () => {
+      const row = r.result;
+      if (!row) {
+        if (!copy) return s.transaction.abort();
+        return done(copy);
+      }
+      const key = row.key.slice(source.length);
+      const value = row.value;
+      if (key === '/book.json') {
+        copy = value;
+        copy.id = id;
+        copy.title = title || copy.title;
+        copy.created = copy.modified = new Date().toISOString();
+        delete copy.uuid;
+      }
+      s.add(value,id + key);
+      row.continue();
+    };
+  }),
   deleteBook:id => transaction('readwrite', (s,done) => {
     const r = s.openCursor(range(id + '/'));
     r.onsuccess = () => {
@@ -356,27 +473,34 @@ const neo = window.neo = {
     return true;
   },
   wordEdit:async action => {
-    if (action !== 'paste') return document.execCommand(action);
-    try { document.execCommand('insertText', false, await navigator.clipboard.readText()); }
+    if (action === 'redo' && book && redoStack.length) return structuralRedo();
+    if (action === 'undo' && book && undoStack.length && !document.activeElement?.matches('input,textarea,[contenteditable=true]')) return structuralUndo();
+    if (!['paste','pasteAndMatchStyle'].includes(action)) return document.execCommand(action);
+    try {
+      const target = document.activeElement;
+      const data = new DataTransfer();
+      if (action === 'paste' && navigator.clipboard.read && target?.closest('.chapter-body')) {
+        const [item] = await navigator.clipboard.read();
+        if (!item) return;
+        for (const type of ['text/plain','text/html']) {
+          if (item.types.includes(type)) data.setData(type, await (await item.getType(type)).text());
+        }
+      } else data.setData('text/plain', await navigator.clipboard.readText());
+      if (document.activeElement !== target || !data.types.length) return;
+      // Use the editor's normal paste path for paragraphs, formatting, undo
+      // and word counts. Plain text fields have no custom paste handler.
+      if (target.dispatchEvent(new ClipboardEvent('paste',{clipboardData:data, bubbles:true, cancelable:true}))) {
+        document.execCommand('insertText', false, data.getData('text/plain'));
+      }
+    }
     catch { toast('Zum Einfügen Strg+V verwenden.'); }
   },
   onMenu:fn => { callback = fn; }, menuReady:() => {},
-  readMenu:async() => menu.map(([label,...items],i) => ({
-    label, path:[i], enabled:true, submenu:items.map(([label,type,value]) =>
-      ({label, enabled:enabled(type), path:[type,value], accelerator:''}))
-  })),
-  runMenu:async([type,value]) => {
-    if (!enabled(type)) return;
-    if (type === 'shelf') return backToShelf();
-    if (type === 'fullscreen') return neo.fullscreenToggle();
-    if (type === 'edit') return document.execCommand(value);
-    if (type === 'backup' || type === 'restore') {
-      try { await (type === 'backup' ? backup() : restore()); }
-      catch (error) { toast('Fehler bei der Buchsicherung. ' + error.message, 8000); }
-      return;
-    }
-    return callback({type,value,format:value});
-  },
+  readMenu:async() => webItems(webMenu()), runMenu:runWebMenu,
+  viewState:report('viewState'), featuresState:report('featuresState'),
+  scriptState:report('scriptState'), scriptContext:() => {},
+  typewriterState:report('typewriterState'), poetryState:report('poetryState'), flushState:report('flushState'),
+  pageWidthState:report('pageWidthState'), pagesState:report('pagesState'),
   /* spell methods */
 };
 /* spell worker */
