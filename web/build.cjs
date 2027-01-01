@@ -68,7 +68,8 @@ fs.appendFileSync(path.join(out,'styles.css'), `
 `);
 copy('web/icon-192.png','icon-192.png');
 write('manifest.webmanifest', JSON.stringify({
-  name:'StromNeo', short_name:'StromNeo', lang:'de', id:'./', start_url:'./', scope:'./',
+  // Chrome resolves id from the origin. "./" would claim every sibling's root ID.
+  name:'StromNeo', short_name:'StromNeo', lang:'de', id:'/StromNeo/', start_url:'./', scope:'./',
   display:'standalone',background_color:'#252a2e',theme_color:'#252a2e',
   icons:[{src:'icon-192.png',sizes:'192x192',type:'image/png'},
          {src:'assets/brand/icon.png',sizes:'512x512',type:'image/png'}]

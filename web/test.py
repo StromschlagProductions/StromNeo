@@ -95,6 +95,13 @@ def test_menu(page):
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=shutil.which('chromium') or shutil.which('google-chrome'))
     page = new_page(browser)
+    # Check Chrome's resolved identity, not just the raw manifest strings.
+    session = page.context.new_cdp_session(page)
+    session.send('Page.enable')
+    manifest = session.send('Page.getAppManifest')['manifest']
+    expected = page.evaluate("location.origin + '/StromNeo/'")
+    assert manifest['id'] == manifest['startUrl'] == manifest['scope'] == expected, manifest
+    session.detach()
     print('Service worker active', page.url)
     page.evaluate('createBookOnShelf(library.shelves[0])')
     until(page, '!!book')
